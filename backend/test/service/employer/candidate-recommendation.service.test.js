@@ -2,6 +2,10 @@ const { expect } = require('chai')
 
 const { db } = require('../../../app/db')
 const {
+  getEmployerCvJobComparison,
+  requestEmployerCvJobComparison,
+} = require('../../../app/service/candidate/cv-job-comparison.service')
+const {
   getEmployerCandidateRecommendations,
   sanitizeCandidateForEmployer,
   sanitizeCvForEmployer,
@@ -228,6 +232,57 @@ describe('Employer candidate recommendations (PB19)', () => {
       // Sort by APPLIED_NEWEST
       const newestSorted = await getEmployerCandidateRecommendations(2, { jobId: 10, sort: 'APPLIED_NEWEST' })
       expect(newestSorted.recommendations[0].candidate.id).to.equal(4)
+    })
+
+    it('enforces permission checks and enqueues Employer AI CV x JD comparison (PB16)', async () => {
+      db.EmployerProfile.findOne = async () => ({ id: 5, userId: 2, companyName: 'TechNova JSC' })
+      db.Job.findOne = async ({ where }) => (Number(where.id) === 10 && Number(where.employerProfileId) === 5 ? sampleJob : null)
+      db.Application.findOne = async ({ where }) => (Number(where.candidateCvId) === 21 ? buildApplication() : null)
+      db.JobJdAnalysis = { findOne: async () => sampleJob.jdAnalyses[0] }
+      db.CvJobComparison.findOne = async () => null
+      db.CvJobComparison.create = async (values) => ({
+        id: 501,
+        ...values,
+        update: async function update(next) { Object.assign(this, next); return this },
+      })
+
+      let queuedComparisonId = null
+      const fakeQueue = {
+        addCvJobComparison: async ({ comparisonId }) => { queuedComparisonId = comparisonId },
+      }
+
+      // Rejects CV that has never applied to this employer
+      let unauthorizedError = null
+      try {
+        await requestEmployerCvJobComparison(2, { cvId: 999, jobId: 10 }, fakeQueue)
+      } catch (err) {
+        unauthorizedError = err
+      }
+      expect(unauthorizedError).to.not.equal(null)
+      expect(unauthorizedError.code).to.equal('EMPLOYER_CANDIDATE_CV_NOT_FOUND')
+
+      // Queues comparison when employer owns job and candidate CV applied to employer
+      const queued = await requestEmployerCvJobComparison(2, { cvId: 21, jobId: 10 }, fakeQueue)
+      expect(queued.id).to.equal(501)
+      expect(queued.status).to.equal('PENDING')
+      expect(queuedComparisonId).to.equal(501)
+
+      // Retrieves comparison status for authorized employer
+      db.CvJobComparison.findOne = async () => ({
+        id: 501,
+        candidateCvId: 21,
+        jobId: 10,
+        jobJdAnalysisId: 701,
+        cvAnalysisVersion: 1,
+        status: 'COMPLETED',
+        metCriteria: [{ criterion: 'Node.js', evidence: 'CV có 3 năm Node.js' }],
+        partialCriteria: [],
+        missingCriteria: [],
+        explanation: 'Phù hợp tốt với JD.',
+      })
+      const fetched = await getEmployerCvJobComparison(2, { cvId: 21, jobId: 10 })
+      expect(fetched.status).to.equal('COMPLETED')
+      expect(fetched.matchScore).to.equal(100)
     })
   })
 })

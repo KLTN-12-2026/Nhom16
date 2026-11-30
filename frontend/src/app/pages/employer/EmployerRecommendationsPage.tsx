@@ -1,6 +1,12 @@
 import { type CSSProperties, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  type CvJobComparison,
+  getEmployerCvJobComparisonApi,
+  type MatchCriterion,
+  requestEmployerCvJobComparisonApi,
+} from '../../apis/ai/recruitment-ai.api'
+import {
   type ApplicationData,
   downloadApplicationCvApi,
   type EmployerCandidateRecommendationItem,
@@ -10,6 +16,28 @@ import {
   updateApplicationStatusApi,
 } from '../../apis/recruitment'
 import '../../../styles/recruitment-ai.scss'
+
+const CriteriaColumn = ({ title, icon, items, tone, hint }: { title: string; icon: string; items: MatchCriterion[]; tone: string; hint: string }) => (
+  <section className={`ai-criteria is-${tone}`}>
+    <header>
+      <span><i className={`bi ${icon}`} /></span>
+      <div><h3>{title}</h3><p>{hint}</p></div>
+      <em>{items.length}</em>
+    </header>
+    <div>
+      {items.length ? items.map((item, index) => (
+        <article key={`${item.criterion}-${index}`}>
+          <strong>{item.criterion}</strong>
+          <p><i className="bi bi-quote" />{item.evidence}</p>
+        </article>
+      )) : (
+        <div className="ai-criteria__empty">
+          <i className="bi bi-dash-circle" /> Không có tiêu chí trong nhóm này
+        </div>
+      )}
+    </div>
+  </section>
+)
 
 const statusLabels: Record<string, string> = {
   RECEIVED: 'Đã tiếp nhận',
@@ -39,6 +67,9 @@ export default function EmployerRecommendationsPage() {
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
   const [busyCandidateId, setBusyCandidateId] = useState<number | null>(null)
   const [downloadingAppId, setDownloadingAppId] = useState<number | null>(null)
+  const [aiComparisonsByCvId, setAiComparisonsByCvId] = useState<Record<number, CvJobComparison>>({})
+  const [expandedAiCvIds, setExpandedAiCvIds] = useState<number[]>([])
+  const [runningAiCvId, setRunningAiCvId] = useState<number | null>(null)
 
   const loadRecommendations = useCallback(async (jobIdToLoad?: number, poolToLoad: 'employer' | 'job' = pool) => {
     setLoading(true)
@@ -52,6 +83,13 @@ export default function EmployerRecommendationsPage() {
       if (response.selectedJob) {
         setSelectedJobId(response.selectedJob.id)
       }
+      const initialMap: Record<number, CvJobComparison> = {}
+      ;(response.recommendations || []).forEach((rec) => {
+        if (rec.aiComparison) {
+          initialMap[rec.cv.id] = rec.aiComparison
+        }
+      })
+      setAiComparisonsByCvId(initialMap)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể tải danh sách gợi ý ứng viên.')
     } finally {
@@ -196,6 +234,81 @@ export default function EmployerRecommendationsPage() {
           ? [...current, candidateId]
           : current
     ))
+  }
+
+  const toggleAiDetail = (cvId: number) => {
+    setExpandedAiCvIds((current) => (
+      current.includes(cvId) ? current.filter((id) => id !== cvId) : [...current, cvId]
+    ))
+  }
+
+  const handleRunAiComparison = async (item: EmployerCandidateRecommendationItem, force = false) => {
+    const targetJobId = data?.selectedJob?.id || selectedJobId
+    if (!targetJobId) return
+    if (!data?.selectedJob?.hasCompletedJdAnalysis) {
+      setFeedback({
+        type: 'error',
+        message: 'Tin tuyển dụng này chưa có bản phân tích JD hoàn tất. Vui lòng phân tích JD tại mục "AI phân tích JD" trước khi đối chiếu CV.',
+      })
+      return
+    }
+    if (!['completed', 'partial'].includes(item.cv.extractionStatus)) {
+      setFeedback({
+        type: 'error',
+        message: 'CV của ứng viên này chưa hoàn tất trích xuất dữ liệu để đối chiếu AI.',
+      })
+      return
+    }
+
+    const existing = aiComparisonsByCvId[item.cv.id]
+    if (existing && existing.status === 'COMPLETED' && !force) {
+      toggleAiDetail(item.cv.id)
+      return
+    }
+
+    setRunningAiCvId(item.cv.id)
+    setFeedback(null)
+    setExpandedAiCvIds((current) => (current.includes(item.cv.id) ? current : [...current, item.cv.id]))
+
+    try {
+      let currentResult = (await requestEmployerCvJobComparisonApi(item.cv.id, targetJobId, force)).data
+      setAiComparisonsByCvId((prev) => ({ ...prev, [item.cv.id]: currentResult }))
+
+      let attempts = 0
+      while (['PENDING', 'PROCESSING'].includes(currentResult.status) && attempts < 45) {
+        await new Promise((resolve) => window.setTimeout(resolve, 2200))
+        const polled = (await getEmployerCvJobComparisonApi(item.cv.id, targetJobId)).data
+        if (polled) {
+          currentResult = polled
+          setAiComparisonsByCvId((prev) => ({ ...prev, [item.cv.id]: currentResult }))
+        }
+        attempts += 1
+      }
+
+      if (currentResult.status === 'COMPLETED') {
+        const { data: refreshed } = await getEmployerCandidateRecommendationsApi({
+          jobId: targetJobId,
+          pool,
+        })
+        setData(refreshed)
+        setFeedback({
+          type: 'success',
+          message: `Đã hoàn tất đối chiếu AI CV "${item.cv.displayName}" với JD "${data?.selectedJob?.title}".`,
+        })
+      } else if (currentResult.status === 'FAILED') {
+        setFeedback({
+          type: 'error',
+          message: currentResult.errorMessage || 'AI chưa thể hoàn tất đối chiếu CV với JD. Vui lòng thử lại.',
+        })
+      }
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'Không thể thực hiện đối chiếu AI CV × JD.',
+      })
+    } finally {
+      setRunningAiCvId(null)
+    }
   }
 
   const selectedJob = data?.selectedJob || null
@@ -603,8 +716,120 @@ export default function EmployerRecommendationsPage() {
                         {item.explanation}
                       </p>
 
+                      {expandedAiCvIds.includes(item.cv.id) && aiComparisonsByCvId[item.cv.id] && (
+                        <div className="ai-match-result__content mt-2 mb-2 p-3 rounded-4 border">
+                          {['PENDING', 'PROCESSING'].includes(aiComparisonsByCvId[item.cv.id].status) && (
+                            <div className="ai-progress">
+                              <span className="ai-progress__visual"><i className="bi bi-intersect" /></span>
+                              <div>
+                                <strong>AI đang đối chiếu kỹ năng, kinh nghiệm, học vấn và yêu cầu bắt buộc</strong>
+                                <p>Đang so sánh CV “{item.cv.displayName}” với JD “{selectedJob?.title}”...</p>
+                                <span className="ai-progress__bar"><i /></span>
+                              </div>
+                            </div>
+                          )}
+
+                          {aiComparisonsByCvId[item.cv.id].status === 'FAILED' && (
+                            <div className="ai-feedback ai-feedback--error mb-0">
+                              <i className="bi bi-exclamation-octagon" />
+                              <div>
+                                <strong>Không thể hoàn tất đối chiếu</strong>
+                                <span>{aiComparisonsByCvId[item.cv.id].errorMessage || 'AI chưa thể xử lý dữ liệu ở thời điểm hiện tại.'}</span>
+                              </div>
+                              <button type="button" onClick={() => void handleRunAiComparison(item, true)}>So sánh lại</button>
+                            </div>
+                          )}
+
+                          {aiComparisonsByCvId[item.cv.id].status === 'COMPLETED' && (
+                            <>
+                              <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                                <div className="ai-score-note mb-0 flex-grow-1">
+                                  <i className="bi bi-intersect" />
+                                  <span>
+                                    <strong>Kết quả AI so sánh CV × JD (PB16)</strong>
+                                    <small>Đối chiếu từng tiêu chí JD với bằng chứng trực tiếp trong CV — không suy diễn ngoài dữ liệu.</small>
+                                  </span>
+                                  <em>Điểm AI: {aiComparisonsByCvId[item.cv.id].matchScore ?? item.matchScore}/100</em>
+                                </div>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-outline-success rounded-pill px-3"
+                                  disabled={runningAiCvId === item.cv.id}
+                                  onClick={() => void handleRunAiComparison(item, true)}
+                                >
+                                  <i className={`bi bi-arrow-repeat me-1 ${runningAiCvId === item.cv.id ? 'ai-spin' : ''}`} />
+                                  Đối chiếu lại AI
+                                </button>
+                              </div>
+
+                              <div className="ai-match-stats">
+                                <article className="is-met">
+                                  <span><i className="bi bi-check2-circle" /></span>
+                                  <div><small>Đã đáp ứng</small><strong>{aiComparisonsByCvId[item.cv.id].metCriteria.length}</strong></div>
+                                </article>
+                                <article className="is-partial">
+                                  <span><i className="bi bi-circle-half" /></span>
+                                  <div><small>Đáp ứng một phần</small><strong>{aiComparisonsByCvId[item.cv.id].partialCriteria.length}</strong></div>
+                                </article>
+                                <article className="is-missing">
+                                  <span><i className="bi bi-exclamation-circle" /></span>
+                                  <div><small>Còn thiếu</small><strong>{aiComparisonsByCvId[item.cv.id].missingCriteria.length}</strong></div>
+                                </article>
+                              </div>
+
+                              <div className="ai-comparison-grid">
+                                <CriteriaColumn
+                                  title="Đã đáp ứng"
+                                  icon="bi-check2"
+                                  items={aiComparisonsByCvId[item.cv.id].metCriteria}
+                                  tone="met"
+                                  hint="Có bằng chứng rõ trong CV"
+                                />
+                                <CriteriaColumn
+                                  title="Đáp ứng một phần"
+                                  icon="bi-circle-half"
+                                  items={aiComparisonsByCvId[item.cv.id].partialCriteria}
+                                  tone="partial"
+                                  hint="Có liên quan nhưng chưa đầy đủ"
+                                />
+                                <CriteriaColumn
+                                  title="Còn thiếu"
+                                  icon="bi-exclamation"
+                                  items={aiComparisonsByCvId[item.cv.id].missingCriteria}
+                                  tone="missing"
+                                  hint="Chưa tìm thấy bằng chứng trong CV"
+                                />
+                              </div>
+
+                              <section className="ai-conclusion">
+                                <span><i className="bi bi-stars" /></span>
+                                <div>
+                                  <small>AI SUMMARY</small>
+                                  <h3>Giải thích đối chiếu CV × JD</h3>
+                                  <p>{aiComparisonsByCvId[item.cv.id].explanation || item.explanation}</p>
+                                </div>
+                              </section>
+                            </>
+                          )}
+                        </div>
+                      )}
+
                       <footer className="ai-rec-card__footer">
                         <div className="ai-rec-actions">
+                          <button
+                            type="button"
+                            className={expandedAiCvIds.includes(item.cv.id) ? 'is-applied' : ''}
+                            disabled={runningAiCvId === item.cv.id}
+                            onClick={() => void handleRunAiComparison(item, false)}
+                          >
+                            <i className={`bi ${runningAiCvId === item.cv.id ? 'bi-arrow-repeat ai-spin' : 'bi-intersect'}`} />
+                            {runningAiCvId === item.cv.id
+                              ? 'AI đang đối chiếu...'
+                              : aiComparisonsByCvId[item.cv.id]?.status === 'COMPLETED'
+                                ? (expandedAiCvIds.includes(item.cv.id) ? 'Ẩn chi tiết AI CV × JD' : 'Xem chi tiết AI CV × JD')
+                                : 'AI so sánh CV × JD'}
+                          </button>
+
                           <Link to={item.application.profileUrl}>
                             <i className="bi bi-person-vcard" />Xem hồ sơ ứng tuyển
                           </Link>

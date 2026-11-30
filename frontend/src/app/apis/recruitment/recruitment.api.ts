@@ -76,6 +76,19 @@ export interface EmployerCandidateRecommendationItem {
   cvAnalysisVersion: number
   jdAnalysisVersion: number | null
   isFavorite: boolean
+  aiComparison?: {
+    id: number
+    cvId: number
+    jobId: number
+    status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED'
+    matchScore: number | null
+    metCriteria: Array<{ criterion: string; evidence: string }>
+    partialCriteria: Array<{ criterion: string; evidence: string }>
+    missingCriteria: Array<{ criterion: string; evidence: string }>
+    explanation?: string
+    errorMessage?: string
+    comparedAt?: string
+  } | null
   candidate: {
     id: number
     fullName: string

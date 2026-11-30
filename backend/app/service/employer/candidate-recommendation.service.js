@@ -102,6 +102,18 @@ const scoreCandidateForJob = ({ application, job, jdAnalysis = null, comparison 
     cvAnalysisVersion: scored.cvAnalysisVersion,
     jdAnalysisVersion: scored.jdAnalysisVersion,
     isFavorite: Boolean(isFavorite),
+    aiComparison: validComparison ? {
+      id: Number(validComparison.id),
+      cvId: Number(effectiveCv.id),
+      jobId: Number(job.id),
+      status: validComparison.status,
+      matchScore: scored.matchScore,
+      metCriteria: Array.isArray(validComparison.metCriteria) ? validComparison.metCriteria : [],
+      partialCriteria: Array.isArray(validComparison.partialCriteria) ? validComparison.partialCriteria : [],
+      missingCriteria: Array.isArray(validComparison.missingCriteria) ? validComparison.missingCriteria : [],
+      explanation: validComparison.explanation || scored.explanation,
+      comparedAt: validComparison.comparedAt || null,
+    } : null,
     candidate: candidateData,
     cv: cvData,
     application: {

@@ -11,6 +11,8 @@ export const listCvJobComparisonsApi = () => fetchApi<CvJobComparison[]>('/candi
 export const getCvJobComparisonApi = (cvId: number, jobId: number) => fetchApi<CvJobComparison | null>(`/candidate/ai/job-comparisons?cvId=${cvId}&jobId=${jobId}`)
 export const requestCvJobComparisonApi = (cvId: number, jobId: number, force = false) => fetchApi<CvJobComparison>('/candidate/ai/job-comparisons', { method: 'POST', body: JSON.stringify({ cvId, jobId, force }) })
 export const deleteCvJobComparisonApi = (id: number) => fetchApi<{ id: number }>(`/candidate/ai/job-comparisons/${id}`, { method: 'DELETE' })
+export const getEmployerCvJobComparisonApi = (cvId: number, jobId: number) => fetchApi<CvJobComparison | null>(`/employer/ai/job-comparisons?cvId=${cvId}&jobId=${jobId}`)
+export const requestEmployerCvJobComparisonApi = (cvId: number, jobId: number, force = false) => fetchApi<CvJobComparison>('/employer/ai/job-comparisons', { method: 'POST', body: JSON.stringify({ cvId, jobId, force }) })
 
 export interface RecommendedCvSummary {
   id: number
