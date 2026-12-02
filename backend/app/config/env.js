@@ -52,7 +52,8 @@ const env = Object.freeze({
     anthropicModel: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
     geminiApiKey: process.env.GEMINI_API_KEY || '',
     geminiModel: process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite',
-    geminiBaseUrl: process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta',
+    geminiBaseUrl:
+      process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta',
     cvMaxCharacters: toNumber(process.env.AI_CV_MAX_CHARACTERS, 30000),
   },
   upload: {
@@ -68,10 +69,19 @@ const env = Object.freeze({
     loginRateLimitMax: toNumber(process.env.LOGIN_RATE_LIMIT_MAX, 10),
     refreshRateLimitWindowMs: toNumber(process.env.REFRESH_RATE_LIMIT_WINDOW_MS, 60000),
     refreshRateLimitMax: toNumber(process.env.REFRESH_RATE_LIMIT_MAX, 30),
-    forgotPasswordRateLimitWindowMs: toNumber(process.env.FORGOT_PASSWORD_RATE_LIMIT_WINDOW_MS, 900000),
+    forgotPasswordRateLimitWindowMs: toNumber(
+      process.env.FORGOT_PASSWORD_RATE_LIMIT_WINDOW_MS,
+      900000,
+    ),
     forgotPasswordRateLimitMax: toNumber(process.env.FORGOT_PASSWORD_RATE_LIMIT_MAX, 5),
-    emailVerificationRateLimitWindowMs: toNumber(process.env.EMAIL_VERIFICATION_RATE_LIMIT_WINDOW_MS, 900000),
-    emailVerificationRateLimitMax: toNumber(process.env.EMAIL_VERIFICATION_RATE_LIMIT_MAX, 5),
+    emailVerificationRateLimitWindowMs: toNumber(
+      process.env.EMAIL_VERIFICATION_RATE_LIMIT_WINDOW_MS,
+      900000,
+    ),
+    emailVerificationRateLimitMax: toNumber(
+      process.env.EMAIL_VERIFICATION_RATE_LIMIT_MAX,
+      5,
+    ),
   },
 })
 

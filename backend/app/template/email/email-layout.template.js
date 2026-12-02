@@ -1,10 +1,18 @@
-const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (character) => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-})[character])
+const escapeHtml = (value = '') =>
+  String(value).replace(
+    /[&<>"']/g,
+    (character) =>
+      ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[character],
+  )
 
-const normalizeLines = (values = []) => values
-  .map((value) => String(value || '').trim())
-  .filter(Boolean)
+const normalizeLines = (values = []) =>
+  values.map((value) => String(value || '').trim()).filter(Boolean)
 
 const toneStyles = {
   info: { background: '#eef8f2', border: '#b9e4ca', color: '#08783d' },
@@ -54,10 +62,15 @@ const createEmailLayout = ({
     'Đội ngũ TopCV',
     '',
     'Bạn nhận được email này vì địa chỉ email của bạn được dùng cho một tài khoản trên TopCV. Nếu không phải bạn, hãy bỏ qua email này.',
-  ].filter((line) => line !== null && line !== undefined).join('\n')
+  ]
+    .filter((line) => line !== null && line !== undefined)
+    .join('\n')
 
   const paragraphHtml = safeParagraphs
-    .map((paragraph) => `<p style="margin:0 0 16px;color:#455568;font-size:16px;line-height:1.65;">${escapeHtml(paragraph)}</p>`)
+    .map(
+      (paragraph) =>
+        `<p style="margin:0 0 16px;color:#455568;font-size:16px;line-height:1.65;">${escapeHtml(paragraph)}</p>`,
+    )
     .join('')
 
   const detailsHtml = safeDetails.length

@@ -17,7 +17,12 @@ export default function AdminCategoriesPage() {
   const dispatch = useAppDispatch()
   const { catalogs, loading, error, message } = useAppSelector((state) => state.admin)
   const [type, setType] = useState<CatalogType>('INDUSTRY')
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<CatalogForm>()
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<CatalogForm>()
 
   useEffect(() => {
     dispatch(adminActions.catalogsLoad())
@@ -32,11 +37,15 @@ export default function AdminCategoriesPage() {
   const activeCount = items.filter((item) => item.active).length
 
   const submit = handleSubmit((form) => {
-    dispatch(adminActions.catalogCreate({
-      type,
-      name: form.name,
-      ...(type === 'INDUSTRY' ? { code: form.code, legalReference: form.legalReference } : {}),
-    }))
+    dispatch(
+      adminActions.catalogCreate({
+        type,
+        name: form.name,
+        ...(type === 'INDUSTRY'
+          ? { code: form.code, legalReference: form.legalReference }
+          : {}),
+      }),
+    )
     reset()
   })
 
@@ -46,12 +55,21 @@ export default function AdminCategoriesPage() {
         <div>
           <span className="admin-page-header__eyebrow">Dữ liệu nền tảng</span>
           <h1>Danh mục hệ thống</h1>
-          <p>Chuẩn hóa ngành nghề, kỹ năng và vị trí sử dụng xuyên suốt hệ thống tuyển dụng.</p>
+          <p>
+            Chuẩn hóa ngành nghề, kỹ năng và vị trí sử dụng xuyên suốt hệ thống tuyển
+            dụng.
+          </p>
         </div>
         <div className="admin-page-header__summary" aria-label="Thống kê danh mục">
-          <span><strong>{items.length}</strong>Tổng mục</span>
-          <span><strong>{activeCount}</strong>Đang dùng</span>
-          <span><strong>{items.length - activeCount}</strong>Đã tắt</span>
+          <span>
+            <strong>{items.length}</strong>Tổng mục
+          </span>
+          <span>
+            <strong>{activeCount}</strong>Đang dùng
+          </span>
+          <span>
+            <strong>{items.length - activeCount}</strong>Đã tắt
+          </span>
         </div>
       </header>
 
@@ -60,8 +78,14 @@ export default function AdminCategoriesPage() {
 
       <nav className="admin-tabs admin-tabs--compact" aria-label="Loại danh mục">
         {(Object.entries(tabs) as [CatalogType, string][]).map(([value, label]) => (
-          <button type="button" className={type === value ? 'active' : ''} onClick={() => setType(value)} key={value}>
-            {label}<span>{catalogMap[value].length}</span>
+          <button
+            type="button"
+            className={type === value ? 'active' : ''}
+            onClick={() => setType(value)}
+            key={value}
+          >
+            {label}
+            <span>{catalogMap[value].length}</span>
           </button>
         ))}
       </nav>
@@ -76,7 +100,10 @@ export default function AdminCategoriesPage() {
 
           <label>
             Tên {tabs[type].toLowerCase()}
-            <input {...register('name', { required: 'Vui lòng nhập tên.' })} placeholder={`Nhập tên ${tabs[type].toLowerCase()}`} />
+            <input
+              {...register('name', { required: 'Vui lòng nhập tên.' })}
+              placeholder={`Nhập tên ${tabs[type].toLowerCase()}`}
+            />
           </label>
           {errors.name && <small className="text-danger">{errors.name.message}</small>}
 
@@ -84,12 +111,24 @@ export default function AdminCategoriesPage() {
             <>
               <label>
                 Mã ngành
-                <input maxLength={10} {...register('code', { required: 'Vui lòng nhập mã ngành.', maxLength: { value: 10, message: 'Mã ngành tối đa 10 ký tự.' } })} placeholder="Ví dụ: CNTT" />
+                <input
+                  maxLength={10}
+                  {...register('code', {
+                    required: 'Vui lòng nhập mã ngành.',
+                    maxLength: { value: 10, message: 'Mã ngành tối đa 10 ký tự.' },
+                  })}
+                  placeholder="Ví dụ: CNTT"
+                />
               </label>
-              {errors.code && <small className="text-danger">{errors.code.message}</small>}
+              {errors.code && (
+                <small className="text-danger">{errors.code.message}</small>
+              )}
               <label>
                 Căn cứ danh mục
-                <input {...register('legalReference')} placeholder="Danh mục nghề nghiệp Việt Nam" />
+                <input
+                  {...register('legalReference')}
+                  placeholder="Danh mục nghề nghiệp Việt Nam"
+                />
               </label>
             </>
           )}
@@ -120,10 +159,14 @@ export default function AdminCategoriesPage() {
               <tbody>
                 {items.map((item) => (
                   <tr key={item.id}>
-                    <td><strong className="admin-table-primary">{item.name}</strong></td>
+                    <td>
+                      <strong className="admin-table-primary">{item.name}</strong>
+                    </td>
                     <td>{item.code || item.legalReference || '—'}</td>
                     <td>
-                      <span className={`admin-status admin-status--${item.active ? 'active' : 'inactive'}`}>
+                      <span
+                        className={`admin-status admin-status--${item.active ? 'active' : 'inactive'}`}
+                      >
                         {item.active ? 'Đang sử dụng' : 'Đã tắt'}
                       </span>
                     </td>
@@ -132,16 +175,30 @@ export default function AdminCategoriesPage() {
                         type="button"
                         className={`admin-toggle-button ${item.active ? '' : 'admin-toggle-button--restore'}`}
                         disabled={loading}
-                        onClick={() => dispatch(adminActions.catalogToggle({ type, id: item.id, active: !item.active }))}
+                        onClick={() =>
+                          dispatch(
+                            adminActions.catalogToggle({
+                              type,
+                              id: item.id,
+                              active: !item.active,
+                            }),
+                          )
+                        }
                       >
-                        <i className={`bi ${item.active ? 'bi-pause-circle' : 'bi-arrow-counterclockwise'}`} />
+                        <i
+                          className={`bi ${item.active ? 'bi-pause-circle' : 'bi-arrow-counterclockwise'}`}
+                        />
                         {item.active ? 'Ngừng dùng' : 'Khôi phục'}
                       </button>
                     </td>
                   </tr>
                 ))}
                 {!loading && !items.length && (
-                  <tr><td colSpan={4} className="admin-table-empty">Chưa có dữ liệu trong danh mục này.</td></tr>
+                  <tr>
+                    <td colSpan={4} className="admin-table-empty">
+                      Chưa có dữ liệu trong danh mục này.
+                    </td>
+                  </tr>
                 )}
               </tbody>
             </table>

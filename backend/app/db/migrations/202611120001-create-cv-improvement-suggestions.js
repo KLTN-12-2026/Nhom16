@@ -21,14 +21,17 @@ module.exports = {
       created_at: { type: Sequelize.DATE, allowNull: false },
       updated_at: { type: Sequelize.DATE, allowNull: false },
     })
-    await queryInterface.addIndex('cv_improvement_suggestions', ['candidate_cv_id', 'analysis_version'], {
-      name: 'cv_improvement_suggestions_cv_version_unique',
-      unique: true,
-    })
+    await queryInterface.addIndex(
+      'cv_improvement_suggestions',
+      ['candidate_cv_id', 'analysis_version'],
+      {
+        name: 'cv_improvement_suggestions_cv_version_unique',
+        unique: true,
+      },
+    )
   },
 
   async down(queryInterface) {
     await queryInterface.dropTable('cv_improvement_suggestions')
   },
 }
-

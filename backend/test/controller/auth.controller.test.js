@@ -3,9 +3,8 @@ const express = require('express')
 
 const { initAuthEmailController } = require('../../app/controller/auth')
 
-const getRoute = (router, path, method) => router.stack.find(
-  (layer) => layer.route?.path === path && layer.route.methods[method],
-)
+const getRoute = (router, path, method) =>
+  router.stack.find((layer) => layer.route?.path === path && layer.route.methods[method])
 
 describe('auth controller', () => {
   it('registers the public registration flow in the expected middleware order', () => {
@@ -15,7 +14,11 @@ describe('auth controller', () => {
 
     const route = getRoute(router, '/register', 'post')
     assert.ok(route, 'POST /register must be registered')
-    assert.equal(route.route.stack.length, 3, 'register must include validation, reCAPTCHA and controller handler')
+    assert.equal(
+      route.route.stack.length,
+      3,
+      'register must include validation, reCAPTCHA and controller handler',
+    )
   })
 
   it('registers session and account recovery endpoints', () => {
@@ -35,7 +38,10 @@ describe('auth controller', () => {
     ]
 
     expectedRoutes.forEach(([path, method]) => {
-      assert.ok(getRoute(router, path, method), `${method.toUpperCase()} ${path} must be registered`)
+      assert.ok(
+        getRoute(router, path, method),
+        `${method.toUpperCase()} ${path} must be registered`,
+      )
     })
   })
 })

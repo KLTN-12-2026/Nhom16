@@ -27,26 +27,48 @@ const upload = multer({
   fileFilter: (req, file, callback) => {
     const extension = path.extname(file.originalname).toLowerCase()
     if (!allowedTypes[extension] || allowedTypes[extension] !== file.mimetype) {
-      return callback(new ApiError(400, 'CV chỉ chấp nhận file PDF hoặc DOCX.', 'INVALID_CV_FILE'))
+      return callback(
+        new ApiError(400, 'CV chỉ chấp nhận file PDF hoặc DOCX.', 'INVALID_CV_FILE'),
+      )
     }
     return callback(null, true)
   },
 }).single('file')
 
-const uploadCandidateCv = (req, res, next) => upload(req, res, (error) => {
-  if (!error) {
-    if (!req.file) return next(new ApiError(400, 'Vui lòng chọn file CV.', 'CV_FILE_REQUIRED'))
-    if (req.body.displayName?.trim().length > 180) {
-      fs.unlink(req.file.path, () => undefined)
-      return next(new ApiError(400, 'Tên CV không được vượt quá 180 ký tự.', 'INVALID_CV_DISPLAY_NAME'))
+const uploadCandidateCv = (req, res, next) =>
+  upload(req, res, (error) => {
+    if (!error) {
+      if (!req.file)
+        return next(new ApiError(400, 'Vui lòng chọn file CV.', 'CV_FILE_REQUIRED'))
+      if (req.body.displayName?.trim().length > 180) {
+        fs.unlink(req.file.path, () => undefined)
+        return next(
+          new ApiError(
+            400,
+            'Tên CV không được vượt quá 180 ký tự.',
+            'INVALID_CV_DISPLAY_NAME',
+          ),
+        )
+      }
+      return next()
     }
-    return next()
-  }
-  if (error instanceof multer.MulterError && error.code === 'LIMIT_FILE_SIZE') {
-    return next(new ApiError(413, `CV không được vượt quá ${Math.floor(env.upload.cvMaxBytes / 1024 / 1024)} MB.`, 'CV_FILE_TOO_LARGE'))
-  }
-  if (error instanceof ApiError) return next(error)
-  return next(new ApiError(400, 'Không thể tải CV lên. Vui lòng kiểm tra lại file.', 'CV_UPLOAD_FAILED'))
-})
+    if (error instanceof multer.MulterError && error.code === 'LIMIT_FILE_SIZE') {
+      return next(
+        new ApiError(
+          413,
+          `CV không được vượt quá ${Math.floor(env.upload.cvMaxBytes / 1024 / 1024)} MB.`,
+          'CV_FILE_TOO_LARGE',
+        ),
+      )
+    }
+    if (error instanceof ApiError) return next(error)
+    return next(
+      new ApiError(
+        400,
+        'Không thể tải CV lên. Vui lòng kiểm tra lại file.',
+        'CV_UPLOAD_FAILED',
+      ),
+    )
+  })
 
 module.exports = { uploadCandidateCv }

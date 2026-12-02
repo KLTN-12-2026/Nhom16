@@ -1,4 +1,6 @@
-﻿const { initCandidateController: initCandidateProfileController } = require('./candidate.controller')
+﻿const {
+  initCandidateController: initCandidateProfileController,
+} = require('./candidate.controller')
 const { initCandidateCvController } = require('./candidate-cv.controller')
 
 const initCandidateController = (app, dependencies) => {

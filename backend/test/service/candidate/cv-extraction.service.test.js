@@ -1,6 +1,9 @@
 const assert = require('node:assert/strict')
 
-const { extractBasicInformation, extractCareerSections } = require('../../../app/service/candidate/cv-extraction.service')
+const {
+  extractBasicInformation,
+  extractCareerSections,
+} = require('../../../app/service/candidate/cv-extraction.service')
 
 describe('CV extraction service', () => {
   it('extracts the candidate name, headline, email and Vietnamese phone number', () => {
@@ -18,7 +21,9 @@ describe('CV extraction service', () => {
   })
 
   it('returns null for contact fields that do not exist', () => {
-    const result = extractBasicInformation('CURRICULUM VITAE\nNguyễn Văn Bình\nBackend Developer\nKỹ năng\nNode.js\nKinh nghiệm\n3 năm')
+    const result = extractBasicInformation(
+      'CURRICULUM VITAE\nNguyễn Văn Bình\nBackend Developer\nKỹ năng\nNode.js\nKinh nghiệm\n3 năm',
+    )
 
     assert.equal(result.candidateName, 'Nguyễn Văn Bình')
     assert.equal(result.candidateEmail, null)
@@ -26,7 +31,9 @@ describe('CV extraction service', () => {
   })
 
   it('does not treat an arbitrary technical document as a candidate profile', () => {
-    const result = extractBasicInformation('Hệ thống: Peacom web\nNhánh: develop-v6.1.0-refactor\nDanh sách tính năng thay đổi')
+    const result = extractBasicInformation(
+      'Hệ thống: Peacom web\nNhánh: develop-v6.1.0-refactor\nDanh sách tính năng thay đổi',
+    )
 
     assert.equal(result.isLikelyCv, false)
     assert.equal(result.candidateName, null)
@@ -49,7 +56,10 @@ describe('CV extraction service', () => {
     `)
 
     assert.deepEqual(result.skills, ['ReactJS', 'TypeScript', 'Node.js', 'Git', 'MySQL'])
-    assert.deepEqual(result.certificates, ['TOEIC 850 - IIG Vietnam', 'AWS Certified Cloud Practitioner'])
+    assert.deepEqual(result.certificates, [
+      'TOEIC 850 - IIG Vietnam',
+      'AWS Certified Cloud Practitioner',
+    ])
     assert.deepEqual(result.projects, [
       'TopCV - Nền tảng tuyển dụng sử dụng React và Node.js',
       'E-commerce API - REST API quản lý đơn hàng',
@@ -66,13 +76,19 @@ describe('CV extraction service', () => {
       NodeJS, MySQL
     `)
 
-    assert.deepEqual(result.education, ['Đại học Duy Tân - Công nghệ phần mềm - 2022 đến 2026'])
-    assert.deepEqual(result.experience, ['Thực tập sinh Backend tại Peacom - 06/2026 đến 09/2026'])
+    assert.deepEqual(result.education, [
+      'Đại học Duy Tân - Công nghệ phần mềm - 2022 đến 2026',
+    ])
+    assert.deepEqual(result.experience, [
+      'Thực tập sinh Backend tại Peacom - 06/2026 đến 09/2026',
+    ])
     assert.deepEqual(result.skills, ['NodeJS', 'MySQL'])
   })
 
   it('supports section content written on the same line as its heading', () => {
-    const result = extractCareerSections('Skills: JavaScript, React, Docker\nCertifications: IELTS 7.0\nProjects: Candidate matching system')
+    const result = extractCareerSections(
+      'Skills: JavaScript, React, Docker\nCertifications: IELTS 7.0\nProjects: Candidate matching system',
+    )
 
     assert.deepEqual(result.skills, ['JavaScript', 'React', 'Docker'])
     assert.deepEqual(result.certificates, ['IELTS 7.0'])

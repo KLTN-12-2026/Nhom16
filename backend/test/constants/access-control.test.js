@@ -1,6 +1,11 @@
 const assert = require('node:assert/strict')
 
-const { PERMISSIONS, PUBLIC_REGISTRATION_ROLES, ROLES, ROLE_PERMISSIONS } = require('../../app/constants')
+const {
+  PERMISSIONS,
+  PUBLIC_REGISTRATION_ROLES,
+  ROLES,
+  ROLE_PERMISSIONS,
+} = require('../../app/constants')
 
 describe('access control constants', () => {
   it('allows only candidate and employer roles in public registration', () => {
@@ -22,6 +27,9 @@ describe('access control constants', () => {
       ...ROLE_PERMISSIONS[ROLES.EMPLOYER],
     ]
 
-    assert.equal(publicPermissions.some((permission) => adminPermissions.includes(permission)), false)
+    assert.equal(
+      publicPermissions.some((permission) => adminPermissions.includes(permission)),
+      false,
+    )
   })
 })

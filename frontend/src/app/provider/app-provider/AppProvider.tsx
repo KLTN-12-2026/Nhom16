@@ -10,7 +10,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return (
     <Provider store={store}>
       <BrowserRouter>
-        <ExternalAuthProvider><AuthProvider>{children}</AuthProvider></ExternalAuthProvider>
+        <ExternalAuthProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </ExternalAuthProvider>
       </BrowserRouter>
     </Provider>
   )

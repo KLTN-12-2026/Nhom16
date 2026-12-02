@@ -29,12 +29,21 @@ describe('Employer candidate recommendations (PB19)', () => {
     isPublic: true,
     isHidden: false,
     skills: ['Node.js', 'MySQL', 'Redis'],
-    requirements: ['2 năm kinh nghiệm phát triển REST API với Node.js', 'Thành thạo MySQL và Redis'],
+    requirements: [
+      '2 năm kinh nghiệm phát triển REST API với Node.js',
+      'Thành thạo MySQL và Redis',
+    ],
     benefits: ['Thưởng hiệu suất'],
     description: 'Xây dựng hệ thống backend chịu tải cao.',
     publishedAt: '2026-11-10T08:00:00.000Z',
     createdAt: '2026-11-10T08:00:00.000Z',
-    category: { id: 1, code: 'IT', name: 'Công nghệ thông tin', shortName: 'IT', active: true },
+    category: {
+      id: 1,
+      code: 'IT',
+      name: 'Công nghệ thông tin',
+      shortName: 'IT',
+      active: true,
+    },
     jdAnalyses: [
       {
         id: 701,
@@ -119,8 +128,12 @@ describe('Employer candidate recommendations (PB19)', () => {
       expect(result.matchedCriteria).to.include.members(['Node.js', 'MySQL'])
       expect(result.missingCriteria.some((item) => item.includes('Redis'))).to.equal(true)
       expect(result.isFavorite).to.equal(true)
-      expect(result.application.profileUrl).to.equal('/employer/applications?candidateId=3')
-      expect(result.application.cvDownloadUrl).to.equal('/api/employer/applications/301/cv/download')
+      expect(result.application.profileUrl).to.equal(
+        '/employer/applications?candidateId=3',
+      )
+      expect(result.application.cvDownloadUrl).to.equal(
+        '/api/employer/applications/301/cv/download',
+      )
     })
 
     it('uses fresh CvJobComparison and automatically recomputes when CV or JD version changes', () => {
@@ -130,7 +143,11 @@ describe('Employer candidate recommendations (PB19)', () => {
         status: 'COMPLETED',
         cvAnalysisVersion: 1,
         jobJdAnalysisId: 701,
-        metCriteria: [{ criterion: 'Node.js' }, { criterion: 'MySQL' }, { criterion: 'Redis' }],
+        metCriteria: [
+          { criterion: 'Node.js' },
+          { criterion: 'MySQL' },
+          { criterion: 'Redis' },
+        ],
         partialCriteria: [],
         missingCriteria: [{ criterion: 'Docker' }],
         explanation: 'Ứng viên đáp ứng đầy đủ kỹ năng Backend cốt lõi.',
@@ -160,7 +177,13 @@ describe('Employer candidate recommendations (PB19)', () => {
   })
 
   describe('getEmployerCandidateRecommendations orchestration, filtering, and sorting', () => {
-    const modelKeys = ['EmployerProfile', 'Job', 'Application', 'CvJobComparison', 'FavoriteCandidate']
+    const modelKeys = [
+      'EmployerProfile',
+      'Job',
+      'Application',
+      'CvJobComparison',
+      'FavoriteCandidate',
+    ]
     const originals = {}
 
     beforeEach(() => {
@@ -187,7 +210,11 @@ describe('Employer candidate recommendations (PB19)', () => {
     })
 
     it('rejects accessing a jobId not owned by the employer', async () => {
-      db.EmployerProfile.findOne = async () => ({ id: 5, userId: 2, companyName: 'TechNova JSC' })
+      db.EmployerProfile.findOne = async () => ({
+        id: 5,
+        userId: 2,
+        companyName: 'TechNova JSC',
+      })
       db.Job.findAll = async () => [sampleJob]
 
       let caught = null
@@ -201,7 +228,11 @@ describe('Employer candidate recommendations (PB19)', () => {
     })
 
     it('ranks, filters, and sorts visible candidates for the selected job', async () => {
-      db.EmployerProfile.findOne = async () => ({ id: 5, userId: 2, companyName: 'TechNova JSC' })
+      db.EmployerProfile.findOne = async () => ({
+        id: 5,
+        userId: 2,
+        companyName: 'TechNova JSC',
+      })
       db.Job.findAll = async () => [sampleJob]
       db.Application.findAll = async () => [
         buildApplication({
@@ -209,8 +240,22 @@ describe('Employer candidate recommendations (PB19)', () => {
           candidateId: 4,
           candidateCvId: 22,
           appliedAt: '2026-11-15T08:00:00.000Z',
-          candidate: { id: 4, fullName: 'Trần Thu Hà', email: 'ha@example.com', candidateProfile: { title: 'Tester', skills: ['Manual Test'] } },
-          cv: { id: 22, displayName: 'CV_Ha', originalName: 'ha.pdf', headline: 'QA Tester', skills: ['Manual Test'], experience: [], education: [], analysisVersion: 1 },
+          candidate: {
+            id: 4,
+            fullName: 'Trần Thu Hà',
+            email: 'ha@example.com',
+            candidateProfile: { title: 'Tester', skills: ['Manual Test'] },
+          },
+          cv: {
+            id: 22,
+            displayName: 'CV_Ha',
+            originalName: 'ha.pdf',
+            headline: 'QA Tester',
+            skills: ['Manual Test'],
+            experience: [],
+            education: [],
+            analysisVersion: 1,
+          },
         }),
         buildApplication(),
       ]
@@ -225,30 +270,49 @@ describe('Employer candidate recommendations (PB19)', () => {
       expect(ranked.recommendations[1].candidate.id).to.equal(4)
 
       // Filter by FAVORITE status
-      const favoritesOnly = await getEmployerCandidateRecommendations(2, { jobId: 10, status: 'FAVORITE' })
+      const favoritesOnly = await getEmployerCandidateRecommendations(2, {
+        jobId: 10,
+        status: 'FAVORITE',
+      })
       expect(favoritesOnly.recommendations).to.have.length(1)
       expect(favoritesOnly.recommendations[0].candidate.id).to.equal(3)
 
       // Sort by APPLIED_NEWEST
-      const newestSorted = await getEmployerCandidateRecommendations(2, { jobId: 10, sort: 'APPLIED_NEWEST' })
+      const newestSorted = await getEmployerCandidateRecommendations(2, {
+        jobId: 10,
+        sort: 'APPLIED_NEWEST',
+      })
       expect(newestSorted.recommendations[0].candidate.id).to.equal(4)
     })
 
     it('enforces permission checks and enqueues Employer AI CV x JD comparison (PB16)', async () => {
-      db.EmployerProfile.findOne = async () => ({ id: 5, userId: 2, companyName: 'TechNova JSC' })
-      db.Job.findOne = async ({ where }) => (Number(where.id) === 10 && Number(where.employerProfileId) === 5 ? sampleJob : null)
-      db.Application.findOne = async ({ where }) => (Number(where.candidateCvId) === 21 ? buildApplication() : null)
+      db.EmployerProfile.findOne = async () => ({
+        id: 5,
+        userId: 2,
+        companyName: 'TechNova JSC',
+      })
+      db.Job.findOne = async ({ where }) =>
+        Number(where.id) === 10 && Number(where.employerProfileId) === 5
+          ? sampleJob
+          : null
+      db.Application.findOne = async ({ where }) =>
+        Number(where.candidateCvId) === 21 ? buildApplication() : null
       db.JobJdAnalysis = { findOne: async () => sampleJob.jdAnalyses[0] }
       db.CvJobComparison.findOne = async () => null
       db.CvJobComparison.create = async (values) => ({
         id: 501,
         ...values,
-        update: async function update(next) { Object.assign(this, next); return this },
+        update: async function update(next) {
+          Object.assign(this, next)
+          return this
+        },
       })
 
       let queuedComparisonId = null
       const fakeQueue = {
-        addCvJobComparison: async ({ comparisonId }) => { queuedComparisonId = comparisonId },
+        addCvJobComparison: async ({ comparisonId }) => {
+          queuedComparisonId = comparisonId
+        },
       }
 
       // Rejects CV that has never applied to this employer
@@ -262,7 +326,11 @@ describe('Employer candidate recommendations (PB19)', () => {
       expect(unauthorizedError.code).to.equal('EMPLOYER_CANDIDATE_CV_NOT_FOUND')
 
       // Queues comparison when employer owns job and candidate CV applied to employer
-      const queued = await requestEmployerCvJobComparison(2, { cvId: 21, jobId: 10 }, fakeQueue)
+      const queued = await requestEmployerCvJobComparison(
+        2,
+        { cvId: 21, jobId: 10 },
+        fakeQueue,
+      )
       expect(queued.id).to.equal(501)
       expect(queued.status).to.equal('PENDING')
       expect(queuedComparisonId).to.equal(501)
@@ -286,4 +354,3 @@ describe('Employer candidate recommendations (PB19)', () => {
     })
   })
 })
-

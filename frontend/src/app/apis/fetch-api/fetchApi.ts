@@ -1,6 +1,8 @@
 import type { ApiErrorBody, ApiResponse } from '../../model/api.model'
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api').replace(/\/$/, '')
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api'
+).replace(/\/$/, '')
 
 export const getApiUrl = (path: string) => `${API_BASE_URL}${path}`
 
@@ -25,8 +27,17 @@ interface FetchApiOptions extends RequestInit {
   skipAuthRefresh?: boolean
 }
 
-export async function fetchApi<T>(path: string, options: FetchApiOptions = {}): Promise<ApiResponse<T>> {
-  const { timeoutMs = 15000, skipAuthRefresh = false, headers, body, ...requestOptions } = options
+export async function fetchApi<T>(
+  path: string,
+  options: FetchApiOptions = {},
+): Promise<ApiResponse<T>> {
+  const {
+    timeoutMs = 15000,
+    skipAuthRefresh = false,
+    headers,
+    body,
+    ...requestOptions
+  } = options
   const controller = new AbortController()
   const timeout = window.setTimeout(() => controller.abort(), timeoutMs)
 
@@ -38,13 +49,19 @@ export async function fetchApi<T>(path: string, options: FetchApiOptions = {}): 
       signal: controller.signal,
       headers: {
         Accept: 'application/json',
-        ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
+        ...(body && !(body instanceof FormData)
+          ? { 'Content-Type': 'application/json' }
+          : {}),
         ...headers,
       },
     })
     const payload = (await response.json().catch(() => ({}))) as Partial<ApiResponse<T>>
 
-    if (response.status === 401 && !skipAuthRefresh && (path === '/auth/me' || !path.startsWith('/auth/'))) {
+    if (
+      response.status === 401 &&
+      !skipAuthRefresh &&
+      (path === '/auth/me' || !path.startsWith('/auth/'))
+    ) {
       await fetchApi('/auth/refresh', { method: 'POST', skipAuthRefresh: true })
       return fetchApi<T>(path, { ...options, skipAuthRefresh: true })
     }
@@ -52,7 +69,10 @@ export async function fetchApi<T>(path: string, options: FetchApiOptions = {}): 
     if (!response.ok) {
       throw new ApiClientError(
         response.status,
-        payload.error || { code: 'REQUEST_FAILED', message: 'Không thể thực hiện yêu cầu.' },
+        payload.error || {
+          code: 'REQUEST_FAILED',
+          message: 'Không thể thực hiện yêu cầu.',
+        },
         payload.requestId,
       )
     }
@@ -61,9 +81,15 @@ export async function fetchApi<T>(path: string, options: FetchApiOptions = {}): 
   } catch (error) {
     if (error instanceof ApiClientError) throw error
     if (error instanceof DOMException && error.name === 'AbortError') {
-      throw new ApiClientError(408, { code: 'REQUEST_TIMEOUT', message: 'Yêu cầu mất quá nhiều thời gian. Vui lòng thử lại.' })
+      throw new ApiClientError(408, {
+        code: 'REQUEST_TIMEOUT',
+        message: 'Yêu cầu mất quá nhiều thời gian. Vui lòng thử lại.',
+      })
     }
-    throw new ApiClientError(0, { code: 'NETWORK_ERROR', message: 'Không thể kết nối đến máy chủ.' })
+    throw new ApiClientError(0, {
+      code: 'NETWORK_ERROR',
+      message: 'Không thể kết nối đến máy chủ.',
+    })
   } finally {
     window.clearTimeout(timeout)
   }

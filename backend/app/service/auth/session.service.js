@@ -4,7 +4,12 @@ const { ApiError } = require('../../util')
 
 let sessionService
 
-const createSessionService = ({ sessionRepository, tokenService, transactionManager, userRepository }) => {
+const createSessionService = ({
+  sessionRepository,
+  tokenService,
+  transactionManager,
+  userRepository,
+}) => {
   const createSessionData = (userId, context = {}) => {
     const id = crypto.randomUUID()
     const refreshToken = tokenService.signRefresh(userId, id)
@@ -26,18 +31,29 @@ const createSessionService = ({ sessionRepository, tokenService, transactionMana
     async issue(user, context = {}) {
       const next = createSessionData(user.id, context)
       await sessionRepository.create(next.session)
-      return { accessToken: tokenService.signAccess(user.id), refreshToken: next.refreshToken }
+      return {
+        accessToken: tokenService.signAccess(user.id),
+        refreshToken: next.refreshToken,
+      }
     },
     async rotate(refreshToken, context = {}) {
       const payload = tokenService.verifyRefresh(refreshToken)
       return transactionManager.transaction(async (transaction) => {
-        const current = await sessionRepository.findByIdForUpdate(payload.sid, { transaction })
-        const invalid = !current
-          || current.userId.toString() !== payload.sub
-          || current.refreshTokenHash !== tokenService.hash(refreshToken)
-          || current.revokedAt
-          || current.expiresAt <= new Date()
-        if (invalid) throw new ApiError(401, 'Phiên làm mới không hợp lệ hoặc đã hết hạn.', 'REFRESH_TOKEN_INVALID')
+        const current = await sessionRepository.findByIdForUpdate(payload.sid, {
+          transaction,
+        })
+        const invalid =
+          !current ||
+          current.userId.toString() !== payload.sub ||
+          current.refreshTokenHash !== tokenService.hash(refreshToken) ||
+          current.revokedAt ||
+          current.expiresAt <= new Date()
+        if (invalid)
+          throw new ApiError(
+            401,
+            'Phiên làm mới không hợp lệ hoặc đã hết hạn.',
+            'REFRESH_TOKEN_INVALID',
+          )
 
         const user = await userRepository.findByIdWithRoles(payload.sub, { transaction })
         if (!user || ['LOCKED', 'DISABLED'].includes(user.status)) {
@@ -48,7 +64,10 @@ const createSessionService = ({ sessionRepository, tokenService, transactionMana
         await sessionRepository.revoke(current.id, next.session.id, { transaction })
         return {
           user,
-          tokens: { accessToken: tokenService.signAccess(user.id), refreshToken: next.refreshToken },
+          tokens: {
+            accessToken: tokenService.signAccess(user.id),
+            refreshToken: next.refreshToken,
+          },
         }
       })
     },
@@ -70,7 +89,8 @@ const initSessionService = (dependencies) => {
 }
 
 const issueSession = (user, context) => sessionService.issue(user, context)
-const refreshSession = (refreshToken, context) => sessionService.rotate(refreshToken, context)
+const refreshSession = (refreshToken, context) =>
+  sessionService.rotate(refreshToken, context)
 const revokeSession = (refreshToken) => sessionService.revoke(refreshToken)
 
 module.exports = {

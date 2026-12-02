@@ -3,7 +3,12 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { getPublicJobApi, downloadPublicJobJdApi, type JobData } from '../../apis/job'
 import { listCandidateCvsApi, type CandidateCv } from '../../apis/candidate'
-import { applyToJobApi, getCandidateApplicationJobApi, submitReportApi, toggleFavoriteJobApi } from '../../apis/recruitment'
+import {
+  applyToJobApi,
+  getCandidateApplicationJobApi,
+  submitReportApi,
+  toggleFavoriteJobApi,
+} from '../../apis/recruitment'
 import { ROUTE } from '../../constants/route.constant'
 import { ROLE } from '../../constants/role.constant'
 import { useAuth } from '../../provider/auth-provider'
@@ -25,14 +30,23 @@ export default function JobDetailPage() {
   const [reportContent, setReportContent] = useState('')
   const [reportSubmitting, setReportSubmitting] = useState(false)
   const [reportSuccess, setReportSuccess] = useState('')
-  const { register, handleSubmit, formState: { isSubmitting } } = useForm<{ cvId: string; coverLetter: string }>()
+  const {
+    register,
+    handleSubmit,
+    formState: { isSubmitting },
+  } = useForm<{ cvId: string; coverLetter: string }>()
 
   useEffect(() => {
-    if (showApply && user?.role === ROLE.CANDIDATE) listCandidateCvsApi().then(response => setCvs(response.data.cvs)).catch(cause => setActionError(cause.message))
+    if (showApply && user?.role === ROLE.CANDIDATE)
+      listCandidateCvsApi()
+        .then((response) => setCvs(response.data.cvs))
+        .catch((cause) => setActionError(cause.message))
   }, [showApply, user?.role])
 
   useEffect(() => {
-    const request = applicationId ? getCandidateApplicationJobApi(applicationId) : getPublicJobApi(id || '')
+    const request = applicationId
+      ? getCandidateApplicationJobApi(applicationId)
+      : getPublicJobApi(id || '')
     request
       .then((response) => {
         setJob(response.data)
@@ -44,12 +58,18 @@ export default function JobDetailPage() {
       })
   }, [applicationId, id])
 
-  const jobsPath = applicationId ? '/candidate/applications' : location.pathname.startsWith('/candidate/') ? ROUTE.CANDIDATE_JOBS : ROUTE.JOBS
+  const jobsPath = applicationId
+    ? '/candidate/applications'
+    : location.pathname.startsWith('/candidate/')
+      ? ROUTE.CANDIDATE_JOBS
+      : ROUTE.JOBS
 
   if (loading) {
     return (
       <main className="container py-5 text-center">
-        <div className="spinner-border text-primary" role="status"><span className="visually-hidden">Đang tải...</span></div>
+        <div className="spinner-border text-primary" role="status">
+          <span className="visually-hidden">Đang tải...</span>
+        </div>
         <p className="mt-3 text-muted">Đang tải thông tin việc làm...</p>
       </main>
     )
@@ -75,9 +95,15 @@ export default function JobDetailPage() {
     <main className="job-detail-page container py-4">
       <nav aria-label="breadcrumb" className="mb-4">
         <ol className="breadcrumb">
-          <li className="breadcrumb-item"><Link to={ROUTE.HOME}>Trang chủ</Link></li>
-          <li className="breadcrumb-item"><Link to={jobsPath}>Việc làm</Link></li>
-          <li className="breadcrumb-item active" aria-current="page">{job.title}</li>
+          <li className="breadcrumb-item">
+            <Link to={ROUTE.HOME}>Trang chủ</Link>
+          </li>
+          <li className="breadcrumb-item">
+            <Link to={jobsPath}>Việc làm</Link>
+          </li>
+          <li className="breadcrumb-item active" aria-current="page">
+            {job.title}
+          </li>
         </ol>
       </nav>
 
@@ -89,7 +115,9 @@ export default function JobDetailPage() {
                 {job.companyLogo || 'NT'}
               </div>
               <div className="flex-grow-1">
-                <span className="badge bg-success-subtle text-success px-3 py-1 rounded-pill mb-2">Đang tuyển dụng</span>
+                <span className="badge bg-success-subtle text-success px-3 py-1 rounded-pill mb-2">
+                  Đang tuyển dụng
+                </span>
                 <h1 className="h3 fw-bold mb-1">{job.title}</h1>
                 <p className="text-secondary fw-semibold mb-0">{job.company}</p>
               </div>
@@ -126,40 +154,63 @@ export default function JobDetailPage() {
           </div>
 
           <div className="card border-0 shadow-sm p-4 mb-4 rounded-4">
-            <h2 className="h5 fw-bold text-dark border-bottom pb-2 mb-3">Mô tả công việc</h2>
+            <h2 className="h5 fw-bold text-dark border-bottom pb-2 mb-3">
+              Mô tả công việc
+            </h2>
             <p className="text-secondary lh-lg">{job.description}</p>
 
-            <h2 className="h5 fw-bold text-dark border-bottom pb-2 mb-3 mt-4">Yêu cầu ứng viên</h2>
+            <h2 className="h5 fw-bold text-dark border-bottom pb-2 mb-3 mt-4">
+              Yêu cầu ứng viên
+            </h2>
             <ul className="text-secondary lh-lg ps-3">
               {job.requirements.map((req, idx) => (
-                <li key={idx} className="mb-1">{req}</li>
+                <li key={idx} className="mb-1">
+                  {req}
+                </li>
               ))}
             </ul>
 
-            <h2 className="h5 fw-bold text-dark border-bottom pb-2 mb-3 mt-4">Quyền lợi & Chế độ</h2>
+            <h2 className="h5 fw-bold text-dark border-bottom pb-2 mb-3 mt-4">
+              Quyền lợi & Chế độ
+            </h2>
             <ul className="text-secondary lh-lg ps-3">
               {job.benefits.map((ben, idx) => (
-                <li key={idx} className="mb-1">{ben}</li>
+                <li key={idx} className="mb-1">
+                  {ben}
+                </li>
               ))}
             </ul>
 
             {job.jdFiles && job.jdFiles.length > 0 && (
               <>
-                <h2 className="h5 fw-bold text-dark border-bottom pb-2 mb-3 mt-4">Tài liệu mô tả công việc (JD đính kèm)</h2>
+                <h2 className="h5 fw-bold text-dark border-bottom pb-2 mb-3 mt-4">
+                  Tài liệu mô tả công việc (JD đính kèm)
+                </h2>
                 <div className="d-flex flex-column gap-2">
                   {job.jdFiles.map((file) => (
-                    <div className="d-flex align-items-center justify-content-between p-3 bg-light rounded-3 border" key={file.id}>
+                    <div
+                      className="d-flex align-items-center justify-content-between p-3 bg-light rounded-3 border"
+                      key={file.id}
+                    >
                       <div className="d-flex align-items-center gap-3">
-                        <i className={`fs-3 bi ${file.originalName.endsWith('.docx') ? 'bi-file-earmark-word text-primary' : 'bi-file-earmark-pdf text-danger'}`} />
+                        <i
+                          className={`fs-3 bi ${file.originalName.endsWith('.docx') ? 'bi-file-earmark-word text-primary' : 'bi-file-earmark-pdf text-danger'}`}
+                        />
                         <div>
-                          <strong className="d-block text-dark">{file.originalName}</strong>
-                          <small className="text-muted">{Math.round(file.sizeBytes / 1024)} KB</small>
+                          <strong className="d-block text-dark">
+                            {file.originalName}
+                          </strong>
+                          <small className="text-muted">
+                            {Math.round(file.sizeBytes / 1024)} KB
+                          </small>
                         </div>
                       </div>
                       <button
                         type="button"
                         className="btn btn-sm btn-outline-primary fw-semibold px-3 py-1 rounded-pill"
-                        onClick={() => void downloadPublicJobJdApi(job.id, file.id, file.originalName)}
+                        onClick={() =>
+                          void downloadPublicJobJdApi(job.id, file.id, file.originalName)
+                        }
                       >
                         <i className="bi bi-download me-1" /> Tải về
                       </button>
@@ -189,15 +240,31 @@ export default function JobDetailPage() {
               <button
                 type="button"
                 className="btn btn-primary w-100 py-2 fw-semibold rounded-pill mb-2"
-                onClick={() => { if (user?.role !== ROLE.CANDIDATE) setActionError('Vui lòng đăng nhập bằng tài khoản ứng viên.'); else setShowApply(true) }}
+                onClick={() => {
+                  if (user?.role !== ROLE.CANDIDATE)
+                    setActionError('Vui lòng đăng nhập bằng tài khoản ứng viên.')
+                  else setShowApply(true)
+                }}
               >
                 <i className="bi bi-send me-2" /> Nộp hồ sơ ngay
               </button>
             )}
 
-            {!applicationId && <button type="button" className="btn btn-outline-secondary w-100 py-2 rounded-pill mb-2" onClick={() => { if (!user) return setActionError('Vui lòng đăng nhập để lưu việc làm.'); toggleFavoriteJobApi(job.id).then(response => setSaved(response.data.favorite)).catch(cause => setActionError(cause.message)) }}>
-              <i className={`bi ${saved ? 'bi-bookmark-fill' : 'bi-bookmark'} me-2`} /> {saved ? 'Đã lưu việc làm' : 'Lưu tin việc làm'}
-            </button>}
+            {!applicationId && (
+              <button
+                type="button"
+                className="btn btn-outline-secondary w-100 py-2 rounded-pill mb-2"
+                onClick={() => {
+                  if (!user) return setActionError('Vui lòng đăng nhập để lưu việc làm.')
+                  toggleFavoriteJobApi(job.id)
+                    .then((response) => setSaved(response.data.favorite))
+                    .catch((cause) => setActionError(cause.message))
+                }}
+              >
+                <i className={`bi ${saved ? 'bi-bookmark-fill' : 'bi-bookmark'} me-2`} />{' '}
+                {saved ? 'Đã lưu việc làm' : 'Lưu tin việc làm'}
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-outline-danger w-100 py-2 rounded-pill mb-3"
@@ -214,7 +281,12 @@ export default function JobDetailPage() {
               <i className="bi bi-flag me-2" /> Báo cáo tin tuyển dụng
             </button>
             {actionError && <div className="alert alert-danger small">{actionError}</div>}
-            {reportSuccess && <div className="alert alert-success small"><i className="bi bi-check-circle-fill me-1" />{reportSuccess}</div>}
+            {reportSuccess && (
+              <div className="alert alert-success small">
+                <i className="bi bi-check-circle-fill me-1" />
+                {reportSuccess}
+              </div>
+            )}
             {showReport && (
               <form
                 className="apply-form mb-3"
@@ -235,15 +307,22 @@ export default function JobDetailPage() {
                     })
                     setShowReport(false)
                     setReportContent('')
-                    setReportSuccess('Đã gửi báo cáo vi phạm. Quản trị viên sẽ xem xét và phản hồi qua thông báo.')
+                    setReportSuccess(
+                      'Đã gửi báo cáo vi phạm. Quản trị viên sẽ xem xét và phản hồi qua thông báo.',
+                    )
                   } catch (cause) {
-                    setActionError(cause instanceof Error ? cause.message : 'Không thể gửi báo cáo.')
+                    setActionError(
+                      cause instanceof Error ? cause.message : 'Không thể gửi báo cáo.',
+                    )
                   } finally {
                     setReportSubmitting(false)
                   }
                 }}
               >
-                <h4><i className="bi bi-shield-exclamation text-danger me-1" /> Báo cáo vi phạm / Phản hồi</h4>
+                <h4>
+                  <i className="bi bi-shield-exclamation text-danger me-1" /> Báo cáo vi
+                  phạm / Phản hồi
+                </h4>
                 <select
                   aria-label="Loại báo cáo"
                   value={reportType}
@@ -263,22 +342,91 @@ export default function JobDetailPage() {
                   placeholder="Mô tả chi tiết dấu hiệu vi phạm hoặc nội dung cần phản hồi (ít nhất 10 ký tự)..."
                 />
                 <div>
-                  <button type="button" onClick={() => setShowReport(false)}>Hủy</button>
-                  <button className="btn btn-danger" disabled={reportSubmitting} type="submit">
+                  <button type="button" onClick={() => setShowReport(false)}>
+                    Hủy
+                  </button>
+                  <button
+                    className="btn btn-danger"
+                    disabled={reportSubmitting}
+                    type="submit"
+                  >
                     {reportSubmitting ? 'Đang gửi...' : 'Gửi báo cáo'}
                   </button>
                 </div>
               </form>
             )}
-            {showApply && <form className="apply-form" onSubmit={handleSubmit(async values => { try { await applyToJobApi(job.id, Number(values.cvId), values.coverLetter); setApplied(true); setShowApply(false); setActionError('') } catch (cause) { setActionError(cause instanceof Error ? cause.message : 'Không thể nộp hồ sơ.') } })}><h4>Chọn CV ứng tuyển</h4>{cvs.length === 0 ? <p>Bạn chưa có CV. Hãy tải CV trước khi ứng tuyển.</p> : <><select aria-label="Chọn CV ứng tuyển" title="Chọn CV ứng tuyển" {...register('cvId', { required: true })} defaultValue=""><option value="" disabled>Chọn CV</option>{cvs.map(cv => <option value={cv.id} key={cv.id}>{cv.displayName}{cv.isDefault ? ' (Mặc định)' : ''}</option>)}</select><textarea rows={4} placeholder="Thư giới thiệu (không bắt buộc)" {...register('coverLetter')} /><div><button type="button" onClick={() => setShowApply(false)}>Hủy</button><button className="btn btn-success" disabled={isSubmitting} type="submit">{isSubmitting ? 'Đang gửi...' : 'Xác nhận nộp'}</button></div></>}</form>}
+            {showApply && (
+              <form
+                className="apply-form"
+                onSubmit={handleSubmit(async (values) => {
+                  try {
+                    await applyToJobApi(job.id, Number(values.cvId), values.coverLetter)
+                    setApplied(true)
+                    setShowApply(false)
+                    setActionError('')
+                  } catch (cause) {
+                    setActionError(
+                      cause instanceof Error ? cause.message : 'Không thể nộp hồ sơ.',
+                    )
+                  }
+                })}
+              >
+                <h4>Chọn CV ứng tuyển</h4>
+                {cvs.length === 0 ? (
+                  <p>Bạn chưa có CV. Hãy tải CV trước khi ứng tuyển.</p>
+                ) : (
+                  <>
+                    <select
+                      aria-label="Chọn CV ứng tuyển"
+                      title="Chọn CV ứng tuyển"
+                      {...register('cvId', { required: true })}
+                      defaultValue=""
+                    >
+                      <option value="" disabled>
+                        Chọn CV
+                      </option>
+                      {cvs.map((cv) => (
+                        <option value={cv.id} key={cv.id}>
+                          {cv.displayName}
+                          {cv.isDefault ? ' (Mặc định)' : ''}
+                        </option>
+                      ))}
+                    </select>
+                    <textarea
+                      rows={4}
+                      placeholder="Thư giới thiệu (không bắt buộc)"
+                      {...register('coverLetter')}
+                    />
+                    <div>
+                      <button type="button" onClick={() => setShowApply(false)}>
+                        Hủy
+                      </button>
+                      <button
+                        className="btn btn-success"
+                        disabled={isSubmitting}
+                        type="submit"
+                      >
+                        {isSubmitting ? 'Đang gửi...' : 'Xác nhận nộp'}
+                      </button>
+                    </div>
+                  </>
+                )}
+              </form>
+            )}
 
             <hr className="text-muted my-3" />
 
             <div className="company-summary">
               <h4 className="h6 fw-bold mb-2">Thông tin công ty</h4>
-              <p className="small text-muted mb-1"><strong>Tên:</strong> {job.company}</p>
-              <p className="small text-muted mb-1"><strong>Trụ sở:</strong> {job.location}</p>
-              <p className="small text-muted mb-0"><strong>Quy mô:</strong> 50 - 150 nhân viên</p>
+              <p className="small text-muted mb-1">
+                <strong>Tên:</strong> {job.company}
+              </p>
+              <p className="small text-muted mb-1">
+                <strong>Trụ sở:</strong> {job.location}
+              </p>
+              <p className="small text-muted mb-0">
+                <strong>Quy mô:</strong> 50 - 150 nhân viên
+              </p>
             </div>
           </div>
         </div>

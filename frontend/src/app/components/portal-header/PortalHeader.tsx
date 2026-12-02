@@ -36,15 +36,22 @@ export function PortalHeader({ role }: { role: Extract<Role, 1 | 2> }) {
   const [accountOpen, setAccountOpen] = useState(false)
   const [avatarFailed, setAvatarFailed] = useState(false)
   const [avatarVersion, setAvatarVersion] = useState(Date.now())
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => (
-    typeof window !== 'undefined' && window.localStorage.getItem('topcv-theme') === 'dark' ? 'dark' : 'light'
-  ))
+  const [theme, setTheme] = useState<'light' | 'dark'>(() =>
+    typeof window !== 'undefined' && window.localStorage.getItem('topcv-theme') === 'dark'
+      ? 'dark'
+      : 'light',
+  )
   const [reportModalOpen, setReportModalOpen] = useState(false)
-  const [reportType, setReportType] = useState<'JOB' | 'USER' | 'COMPANY' | 'OTHER'>('OTHER')
+  const [reportType, setReportType] = useState<'JOB' | 'USER' | 'COMPANY' | 'OTHER'>(
+    'OTHER',
+  )
   const [reportEntityId, setReportEntityId] = useState('')
   const [reportContent, setReportContent] = useState('')
   const [reportSubmitting, setReportSubmitting] = useState(false)
-  const [reportFeedback, setReportFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
+  const [reportFeedback, setReportFeedback] = useState<{
+    type: 'success' | 'error'
+    message: string
+  } | null>(null)
 
   const isCandidate = role === ROLE.CANDIDATE
   const roleLabel = isCandidate ? 'Ứng viên' : 'Nhà tuyển dụng'
@@ -93,11 +100,18 @@ export function PortalHeader({ role }: { role: Extract<Role, 1 | 2> }) {
   return (
     <header className="portal-header">
       <div className="container portal-header__inner">
-        <NavLink className="portal-brand" to={role === ROLE.CANDIDATE ? ROUTE.CANDIDATE_HOME : ROUTE.EMPLOYER_HOME}>
+        <NavLink
+          className="portal-brand"
+          to={role === ROLE.CANDIDATE ? ROUTE.CANDIDATE_HOME : ROUTE.EMPLOYER_HOME}
+        >
           <AppLogo compact />
         </NavLink>
         <nav className="portal-nav" aria-label="Điều hướng tài khoản">
-          {menus[role]?.map((item) => <NavLink key={item.to} to={item.to}>{item.label}</NavLink>)}
+          {menus[role]?.map((item) => (
+            <NavLink key={item.to} to={item.to}>
+              {item.label}
+            </NavLink>
+          ))}
         </nav>
         <div className="portal-account">
           <NotificationBell />
@@ -109,73 +123,111 @@ export function PortalHeader({ role }: { role: Extract<Role, 1 | 2> }) {
               aria-expanded={accountOpen}
               onClick={() => setAccountOpen((value) => !value)}
             >
-              <span className={`portal-account__avatar${avatarUrl && !avatarFailed ? ' has-image' : ''}`}>
-                {avatarUrl && !avatarFailed
-                  ? <img src={avatarUrl} alt="" onError={() => setAvatarFailed(true)} />
-                  : user?.fullName.charAt(0).toUpperCase()}
+              <span
+                className={`portal-account__avatar${avatarUrl && !avatarFailed ? ' has-image' : ''}`}
+              >
+                {avatarUrl && !avatarFailed ? (
+                  <img src={avatarUrl} alt="" onError={() => setAvatarFailed(true)} />
+                ) : (
+                  user?.fullName.charAt(0).toUpperCase()
+                )}
               </span>
               <span className="portal-account__identity">
                 <strong>{user?.fullName}</strong>
                 <small>{roleLabel}</small>
               </span>
-              <i className={`bi bi-chevron-down portal-account__chevron${accountOpen ? ' is-open' : ''}`} aria-hidden="true" />
+              <i
+                className={`bi bi-chevron-down portal-account__chevron${accountOpen ? ' is-open' : ''}`}
+                aria-hidden="true"
+              />
             </button>
-            {accountOpen && <div className="portal-account__dropdown">
-              <div className="portal-account__summary">
-                <strong>{user?.fullName}</strong>
-                <span>{user?.email}</span>
+            {accountOpen && (
+              <div className="portal-account__dropdown">
+                <div className="portal-account__summary">
+                  <strong>{user?.fullName}</strong>
+                  <span>{user?.email}</span>
+                </div>
+                <button
+                  type="button"
+                  className="portal-account__theme"
+                  onClick={toggleTheme}
+                >
+                  <i
+                    className={`bi ${theme === 'dark' ? 'bi-moon-stars-fill' : 'bi-sun-fill'}`}
+                  />
+                  <span>
+                    <strong>Giao diện: {theme === 'dark' ? 'Tối' : 'Sáng'}</strong>
+                    <small>
+                      {theme === 'dark'
+                        ? 'Chuyển sang chế độ sáng'
+                        : 'Chuyển sang chế độ tối'}
+                    </small>
+                  </span>
+                  <em
+                    className={`portal-theme-switch${theme === 'dark' ? ' is-dark' : ''}`}
+                    aria-hidden="true"
+                  >
+                    <b />
+                  </em>
+                </button>
+                <button
+                  type="button"
+                  className="portal-account__theme"
+                  onClick={() => {
+                    setAccountOpen(false)
+                    setReportFeedback(null)
+                    setReportModalOpen(true)
+                  }}
+                >
+                  <i className="bi bi-flag-fill" />
+                  <span>
+                    <strong>Báo cáo & Phản hồi</strong>
+                    <small>Gửi báo cáo vi phạm hoặc góp ý hệ thống</small>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="portal-account__logout"
+                  onClick={handleLogout}
+                >
+                  <i className="bi bi-box-arrow-right" />
+                  <span>Đăng xuất</span>
+                </button>
               </div>
-              <button
-                type="button"
-                className="portal-account__theme"
-                onClick={toggleTheme}
-              >
-                <i className={`bi ${theme === 'dark' ? 'bi-moon-stars-fill' : 'bi-sun-fill'}`} />
-                <span>
-                  <strong>Giao diện: {theme === 'dark' ? 'Tối' : 'Sáng'}</strong>
-                  <small>{theme === 'dark' ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối'}</small>
-                </span>
-                <em className={`portal-theme-switch${theme === 'dark' ? ' is-dark' : ''}`} aria-hidden="true">
-                  <b />
-                </em>
-              </button>
-              <button
-                type="button"
-                className="portal-account__theme"
-                onClick={() => {
-                  setAccountOpen(false)
-                  setReportFeedback(null)
-                  setReportModalOpen(true)
-                }}
-              >
-                <i className="bi bi-flag-fill" />
-                <span>
-                  <strong>Báo cáo & Phản hồi</strong>
-                  <small>Gửi báo cáo vi phạm hoặc góp ý hệ thống</small>
-                </span>
-              </button>
-              <button type="button" className="portal-account__logout" onClick={handleLogout}>
-                <i className="bi bi-box-arrow-right" />
-                <span>Đăng xuất</span>
-              </button>
-            </div>}
+            )}
           </div>
         </div>
       </div>
 
       {reportModalOpen && (
-        <div className="admin-modal-backdrop" role="dialog" aria-modal="true" aria-label="Gửi báo cáo vi phạm hoặc phản hồi">
+        <div
+          className="admin-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Gửi báo cáo vi phạm hoặc phản hồi"
+        >
           <form
             className="admin-modal"
             onSubmit={async (event) => {
               event.preventDefault()
               if (reportContent.trim().length < 10) {
-                setReportFeedback({ type: 'error', message: 'Nội dung báo cáo phải có ít nhất 10 ký tự.' })
+                setReportFeedback({
+                  type: 'error',
+                  message: 'Nội dung báo cáo phải có ít nhất 10 ký tự.',
+                })
                 return
               }
-              const parsedEntityId = reportEntityId.trim() ? Number(reportEntityId.trim()) : null
-              if (parsedEntityId !== null && (!Number.isInteger(parsedEntityId) || parsedEntityId <= 0)) {
-                setReportFeedback({ type: 'error', message: 'Mã đối tượng liên quan phải là số nguyên dương.' })
+              const parsedEntityId = reportEntityId.trim()
+                ? Number(reportEntityId.trim())
+                : null
+              if (
+                parsedEntityId !== null &&
+                (!Number.isInteger(parsedEntityId) || parsedEntityId <= 0)
+              ) {
+                setReportFeedback({
+                  type: 'error',
+                  message: 'Mã đối tượng liên quan phải là số nguyên dương.',
+                })
                 return
               }
               setReportSubmitting(true)
@@ -191,32 +243,53 @@ export function PortalHeader({ role }: { role: Extract<Role, 1 | 2> }) {
                 setReportEntityId('')
                 setReportFeedback({
                   type: 'success',
-                  message: 'Đã gửi báo cáo thành công! Quản trị viên sẽ xử lý và gửi thông báo kết quả cho bạn.',
+                  message:
+                    'Đã gửi báo cáo thành công! Quản trị viên sẽ xử lý và gửi thông báo kết quả cho bạn.',
                 })
               } catch (cause) {
                 setReportFeedback({
                   type: 'error',
-                  message: cause instanceof Error ? cause.message : 'Không thể gửi báo cáo. Vui lòng thử lại.',
+                  message:
+                    cause instanceof Error
+                      ? cause.message
+                      : 'Không thể gửi báo cáo. Vui lòng thử lại.',
                 })
               } finally {
                 setReportSubmitting(false)
               }
             }}
           >
-            <button className="admin-modal__close" type="button" aria-label="Đóng" onClick={() => setReportModalOpen(false)}>×</button>
+            <button
+              className="admin-modal__close"
+              type="button"
+              aria-label="Đóng"
+              onClick={() => setReportModalOpen(false)}
+            >
+              ×
+            </button>
             <span className="eyebrow">Hỗ trợ & An toàn nền tảng</span>
             <h2>Báo cáo vi phạm & Gửi phản hồi</h2>
-            <p className="text-muted small">Thông tin người báo cáo được bảo mật tuyệt đối. Bạn sẽ nhận được thông báo ngay khi Quản trị viên xử lý.</p>
+            <p className="text-muted small">
+              Thông tin người báo cáo được bảo mật tuyệt đối. Bạn sẽ nhận được thông báo
+              ngay khi Quản trị viên xử lý.
+            </p>
 
             {reportFeedback && (
-              <div className={`alert ${reportFeedback.type === 'success' ? 'alert-success' : 'alert-danger'} py-2 px-3 small mb-0`}>
+              <div
+                className={`alert ${reportFeedback.type === 'success' ? 'alert-success' : 'alert-danger'} py-2 px-3 small mb-0`}
+              >
                 {reportFeedback.message}
               </div>
             )}
 
             <label>
               Loại báo cáo / phản hồi
-              <select value={reportType} onChange={(e) => setReportType(e.target.value as 'JOB' | 'USER' | 'COMPANY' | 'OTHER')}>
+              <select
+                value={reportType}
+                onChange={(e) =>
+                  setReportType(e.target.value as 'JOB' | 'USER' | 'COMPANY' | 'OTHER')
+                }
+              >
                 <option value="JOB">Tin tuyển dụng vi phạm (JOB)</option>
                 <option value="COMPANY">Doanh nghiệp đáng ngờ (COMPANY)</option>
                 <option value="USER">Tài khoản người dùng vi phạm (USER)</option>
@@ -250,7 +323,9 @@ export function PortalHeader({ role }: { role: Extract<Role, 1 | 2> }) {
             </label>
 
             <div>
-              <button type="button" onClick={() => setReportModalOpen(false)}>Đóng</button>
+              <button type="button" onClick={() => setReportModalOpen(false)}>
+                Đóng
+              </button>
               <button type="submit" disabled={reportSubmitting}>
                 {reportSubmitting ? 'Đang gửi...' : 'Gửi báo cáo'}
               </button>

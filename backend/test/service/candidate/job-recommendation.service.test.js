@@ -20,7 +20,12 @@ describe('Candidate job recommendations (PB18)', () => {
     experience: ['2 năm phát triển SPA bằng React và TypeScript tại công ty ABC'],
     education: ['Cử nhân Công nghệ thông tin'],
     certificates: [],
-    projects: [{ name: 'Job Portal UI', description: 'Xây dựng giao diện React với Redux Toolkit' }],
+    projects: [
+      {
+        name: 'Job Portal UI',
+        description: 'Xây dựng giao diện React với Redux Toolkit',
+      },
+    ],
     extractionStatus: 'completed',
     analysisVersion: 2,
     analyzedAt: '2026-11-14T10:00:00.000Z',
@@ -47,7 +52,13 @@ describe('Candidate job recommendations (PB18)', () => {
     description: 'Phát triển web app với React.',
     publishedAt: '2026-11-10T08:00:00.000Z',
     createdAt: '2026-11-10T08:00:00.000Z',
-    category: { id: 1, code: 'IT', name: 'Công nghệ thông tin', shortName: 'IT', isActive: true },
+    category: {
+      id: 1,
+      code: 'IT',
+      name: 'Công nghệ thông tin',
+      shortName: 'IT',
+      isActive: true,
+    },
     jdAnalyses: [],
     cvComparisons: [],
     ...overrides,
@@ -56,13 +67,30 @@ describe('Candidate job recommendations (PB18)', () => {
   describe('Active job eligibility gating', () => {
     it('excludes closed, hidden, private, draft, expired, or inactive-category jobs', () => {
       expect(isJobActiveForRecommendation(buildJob(), referenceDate)).to.equal(true)
-      expect(isJobActiveForRecommendation(buildJob({ status: 'CLOSED' }), referenceDate)).to.equal(false)
-      expect(isJobActiveForRecommendation(buildJob({ status: 'DRAFT' }), referenceDate)).to.equal(false)
-      expect(isJobActiveForRecommendation(buildJob({ isHidden: true }), referenceDate)).to.equal(false)
-      expect(isJobActiveForRecommendation(buildJob({ isPublic: false }), referenceDate)).to.equal(false)
-      expect(isJobActiveForRecommendation(buildJob({ deadline: '2026-11-14' }), referenceDate)).to.equal(false)
-      expect(isJobActiveForRecommendation(buildJob({ category: { id: 2, isActive: false } }), referenceDate)).to.equal(false)
-      expect(scoreJobForCv({ cv: baseCv, job: buildJob({ status: 'CLOSED' }), referenceDate })).to.equal(null)
+      expect(
+        isJobActiveForRecommendation(buildJob({ status: 'CLOSED' }), referenceDate),
+      ).to.equal(false)
+      expect(
+        isJobActiveForRecommendation(buildJob({ status: 'DRAFT' }), referenceDate),
+      ).to.equal(false)
+      expect(
+        isJobActiveForRecommendation(buildJob({ isHidden: true }), referenceDate),
+      ).to.equal(false)
+      expect(
+        isJobActiveForRecommendation(buildJob({ isPublic: false }), referenceDate),
+      ).to.equal(false)
+      expect(
+        isJobActiveForRecommendation(buildJob({ deadline: '2026-11-14' }), referenceDate),
+      ).to.equal(false)
+      expect(
+        isJobActiveForRecommendation(
+          buildJob({ category: { id: 2, isActive: false } }),
+          referenceDate,
+        ),
+      ).to.equal(false)
+      expect(
+        scoreJobForCv({ cv: baseCv, job: buildJob({ status: 'CLOSED' }), referenceDate }),
+      ).to.equal(null)
     })
   })
 
@@ -80,11 +108,18 @@ describe('Candidate job recommendations (PB18)', () => {
         responsibilities: [],
       }
 
-      const strongScore = scoreJobForCv({ cv: baseCv, job: buildJob(), jdAnalysis, referenceDate })
+      const strongScore = scoreJobForCv({
+        cv: baseCv,
+        job: buildJob(),
+        jdAnalysis,
+        referenceDate,
+      })
       expect(strongScore.scoreSource).to.equal('jd_matched')
       expect(strongScore.matchScore).to.be.at.least(55)
       expect(strongScore.matchedSkills).to.include.members(['React', 'TypeScript'])
-      expect(strongScore.missingRequirements.some((item) => item.includes('GraphQL'))).to.equal(true)
+      expect(
+        strongScore.missingRequirements.some((item) => item.includes('GraphQL')),
+      ).to.equal(true)
 
       const unrelatedJob = buildJob({
         id: 202,
@@ -99,20 +134,35 @@ describe('Candidate job recommendations (PB18)', () => {
     })
 
     it('uses fresh CvJobComparison score and invalidates automatically when CV or JD version changes', () => {
-      const jdAnalysis = { id: 501, analysisVersion: 1, status: 'COMPLETED', requiredSkills: ['React', 'Docker'] }
+      const jdAnalysis = {
+        id: 501,
+        analysisVersion: 1,
+        status: 'COMPLETED',
+        requiredSkills: ['React', 'Docker'],
+      }
       const comparison = {
         id: 900,
         status: 'COMPLETED',
         cvAnalysisVersion: 2,
         jobJdAnalysisId: 501,
-        metCriteria: [{ criterion: 'React' }, { criterion: 'TypeScript' }, { criterion: 'REST API' }],
+        metCriteria: [
+          { criterion: 'React' },
+          { criterion: 'TypeScript' },
+          { criterion: 'REST API' },
+        ],
         partialCriteria: [{ criterion: 'CI/CD' }],
         missingCriteria: [{ criterion: 'Docker' }],
         explanation: 'CV khớp tốt React và REST API, còn thiếu kinh nghiệm Docker.',
       }
 
       expect(isFreshComparison(comparison, baseCv, jdAnalysis)).to.equal(true)
-      const aiScored = scoreJobForCv({ cv: baseCv, job: buildJob(), jdAnalysis, comparison, referenceDate })
+      const aiScored = scoreJobForCv({
+        cv: baseCv,
+        job: buildJob(),
+        jdAnalysis,
+        comparison,
+        referenceDate,
+      })
       expect(aiScored.scoreSource).to.equal('ai_verified')
       expect(aiScored.matchScore).to.equal(70)
       expect(aiScored.missingRequirements).to.deep.equal(['Docker'])
@@ -120,13 +170,25 @@ describe('Candidate job recommendations (PB18)', () => {
       // CV updated (analysisVersion incremented) -> stale comparison ignored
       const updatedCv = { ...baseCv, analysisVersion: 3 }
       expect(isFreshComparison(comparison, updatedCv, jdAnalysis)).to.equal(false)
-      const recomputedAfterCvChange = scoreJobForCv({ cv: updatedCv, job: buildJob(), jdAnalysis, comparison, referenceDate })
+      const recomputedAfterCvChange = scoreJobForCv({
+        cv: updatedCv,
+        job: buildJob(),
+        jdAnalysis,
+        comparison,
+        referenceDate,
+      })
       expect(recomputedAfterCvChange.scoreSource).to.equal('jd_matched')
 
       // JD re-analyzed (new jobJdAnalysisId) -> stale comparison ignored
       const updatedJd = { ...jdAnalysis, id: 502, analysisVersion: 2 }
       expect(isFreshComparison(comparison, baseCv, updatedJd)).to.equal(false)
-      const recomputedAfterJdChange = scoreJobForCv({ cv: baseCv, job: buildJob(), jdAnalysis: updatedJd, comparison, referenceDate })
+      const recomputedAfterJdChange = scoreJobForCv({
+        cv: baseCv,
+        job: buildJob(),
+        jdAnalysis: updatedJd,
+        comparison,
+        referenceDate,
+      })
       expect(recomputedAfterJdChange.scoreSource).to.equal('jd_matched')
     })
   })
@@ -157,7 +219,9 @@ describe('Candidate job recommendations (PB18)', () => {
     })
 
     it('returns CV_ANALYSIS_REQUIRED empty state when candidate has no analyzed CV', async () => {
-      db.CandidateCv.findAll = async () => [{ id: 1, extractionStatus: 'pending', analysisVersion: 0 }]
+      db.CandidateCv.findAll = async () => [
+        { id: 1, extractionStatus: 'pending', analysisVersion: 0 },
+      ]
 
       const payload = await getCandidateJobRecommendations(7)
       expect(payload.selectedCv).to.equal(null)
@@ -166,7 +230,9 @@ describe('Candidate job recommendations (PB18)', () => {
     })
 
     it('rejects explicitly selecting an unanalyzed CV', async () => {
-      db.CandidateCv.findAll = async () => [{ id: 9, extractionStatus: 'failed', analysisVersion: 0 }]
+      db.CandidateCv.findAll = async () => [
+        { id: 9, extractionStatus: 'failed', analysisVersion: 0 },
+      ]
 
       let caught = null
       try {

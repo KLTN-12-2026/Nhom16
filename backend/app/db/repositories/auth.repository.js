@@ -1,6 +1,16 @@
 const { Op } = require('sequelize')
 
-const createAuthRepositories = ({ AuthIdentity, AuthSession, EmailVerificationToken, EmployerProfile, Notification, PasswordResetToken, Role, User, UserRole }) => ({
+const createAuthRepositories = ({
+  AuthIdentity,
+  AuthSession,
+  EmailVerificationToken,
+  EmployerProfile,
+  Notification,
+  PasswordResetToken,
+  Role,
+  User,
+  UserRole,
+}) => ({
   userRepository: {
     findByEmail(email, options = {}) {
       return User.findOne({ where: { email }, transaction: options.transaction })
@@ -25,15 +35,24 @@ const createAuthRepositories = ({ AuthIdentity, AuthSession, EmailVerificationTo
       return UserRole.create({ userId, roleId }, { transaction: options.transaction })
     },
     updateLastLogin(userId, options = {}) {
-      return User.update({ lastLoginAt: new Date() }, { where: { id: userId }, transaction: options.transaction })
+      return User.update(
+        { lastLoginAt: new Date() },
+        { where: { id: userId }, transaction: options.transaction },
+      )
     },
     updatePassword(userId, passwordHash, options = {}) {
-      return User.update({ passwordHash }, { where: { id: userId }, transaction: options.transaction })
+      return User.update(
+        { passwordHash },
+        { where: { id: userId }, transaction: options.transaction },
+      )
     },
     markEmailVerified(userId, options = {}) {
       return User.update(
         { emailVerifiedAt: new Date(), status: 'ACTIVE' },
-        { where: { id: userId, status: 'PENDING_VERIFICATION' }, transaction: options.transaction },
+        {
+          where: { id: userId, status: 'PENDING_VERIFICATION' },
+          transaction: options.transaction,
+        },
       )
     },
   },
@@ -46,16 +65,30 @@ const createAuthRepositories = ({ AuthIdentity, AuthSession, EmailVerificationTo
     async createForRole(roleId, data, options = {}) {
       const users = await User.findAll({
         attributes: ['id'],
-        include: [{ model: Role, as: 'roles', where: { id: roleId }, attributes: [], through: { attributes: [] } }],
+        include: [
+          {
+            model: Role,
+            as: 'roles',
+            where: { id: roleId },
+            attributes: [],
+            through: { attributes: [] },
+          },
+        ],
         transaction: options.transaction,
       })
       if (!users.length) return []
-      return Notification.bulkCreate(users.map((user) => ({ ...data, userId: user.id })), { transaction: options.transaction })
+      return Notification.bulkCreate(
+        users.map((user) => ({ ...data, userId: user.id })),
+        { transaction: options.transaction },
+      )
     },
   },
   employerProfileRepository: {
     findByTaxCode(taxCode, options = {}) {
-      return EmployerProfile.findOne({ where: { taxCode }, transaction: options.transaction })
+      return EmployerProfile.findOne({
+        where: { taxCode },
+        transaction: options.transaction,
+      })
     },
     create(data, options = {}) {
       return EmployerProfile.create(data, { transaction: options.transaction })
@@ -63,7 +96,10 @@ const createAuthRepositories = ({ AuthIdentity, AuthSession, EmailVerificationTo
   },
   identityRepository: {
     findByProviderSubject(provider, providerSubject, options = {}) {
-      return AuthIdentity.findOne({ where: { provider, providerSubject }, transaction: options.transaction })
+      return AuthIdentity.findOne({
+        where: { provider, providerSubject },
+        transaction: options.transaction,
+      })
     },
     create(data, options = {}) {
       return AuthIdentity.create(data, { transaction: options.transaction })

@@ -20,7 +20,10 @@ export default function EmployerProfilePage() {
   const [logoTimestamp, setLogoTimestamp] = useState<number>(Date.now())
   const [hasCustomLogo, setHasCustomLogo] = useState(false)
   const [profileData, setProfileData] = useState<EmployerProfile | null>(null)
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
+  const [feedback, setFeedback] = useState<{
+    type: 'success' | 'error'
+    message: string
+  } | null>(null)
 
   const [form, setForm] = useState({
     companyName: '',
@@ -59,7 +62,10 @@ export default function EmployerProfilePage() {
         }
       })
       .catch((err) => {
-        const message = err instanceof ApiClientError ? err.message : 'Không thể tải hồ sơ doanh nghiệp.'
+        const message =
+          err instanceof ApiClientError
+            ? err.message
+            : 'Không thể tải hồ sơ doanh nghiệp.'
         setFeedback({ type: 'error', message })
       })
       .finally(() => {
@@ -86,7 +92,10 @@ export default function EmployerProfilePage() {
 
     const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml']
     if (!validTypes.includes(file.type)) {
-      setFeedback({ type: 'error', message: 'Vui lòng chọn file logo có định dạng JPG, PNG, WEBP hoặc SVG.' })
+      setFeedback({
+        type: 'error',
+        message: 'Vui lòng chọn file logo có định dạng JPG, PNG, WEBP hoặc SVG.',
+      })
       e.target.value = ''
       return
     }
@@ -110,7 +119,8 @@ export default function EmployerProfilePage() {
       setLogoTimestamp(Date.now())
       setFeedback({ type: 'success', message: 'Cập nhật logo doanh nghiệp thành công!' })
     } catch (err) {
-      const message = err instanceof ApiClientError ? err.message : 'Không thể tải logo lên.'
+      const message =
+        err instanceof ApiClientError ? err.message : 'Không thể tải logo lên.'
       setFeedback({ type: 'error', message })
     } finally {
       setUploadingLogo(false)
@@ -156,9 +166,15 @@ export default function EmployerProfilePage() {
         representativeName: form.representativeName,
         representativePosition: form.representativePosition,
       })
-      setFeedback({ type: 'success', message: 'Cập nhật thông tin doanh nghiệp thành công!' })
+      setFeedback({
+        type: 'success',
+        message: 'Cập nhật thông tin doanh nghiệp thành công!',
+      })
     } catch (err) {
-      const message = err instanceof ApiClientError ? err.message : 'Cập nhật thất bại. Vui lòng kiểm tra lại thông tin.'
+      const message =
+        err instanceof ApiClientError
+          ? err.message
+          : 'Cập nhật thất bại. Vui lòng kiểm tra lại thông tin.'
       setFeedback({ type: 'error', message })
     } finally {
       setSaving(false)
@@ -185,16 +201,29 @@ export default function EmployerProfilePage() {
         <div>
           <span className="eyebrow">Nhà tuyển dụng & Doanh nghiệp</span>
           <h1>Hồ sơ thông tin doanh nghiệp</h1>
-          <p>Thông tin minh bạch và logo chuẩn nhận diện giúp xây dựng uy tín thương hiệu và thu hút nhiều ứng viên tiềm năng.</p>
+          <p>
+            Thông tin minh bạch và logo chuẩn nhận diện giúp xây dựng uy tín thương hiệu
+            và thu hút nhiều ứng viên tiềm năng.
+          </p>
         </div>
       </div>
 
       {feedback && (
-        <div className={`alert ${feedback.type === 'success' ? 'alert-success border-success-subtle' : 'alert-danger border-danger-subtle'} alert-dismissible fade show rounded-4 mb-4 shadow-sm`} role="alert">
+        <div
+          className={`alert ${feedback.type === 'success' ? 'alert-success border-success-subtle' : 'alert-danger border-danger-subtle'} alert-dismissible fade show rounded-4 mb-4 shadow-sm`}
+          role="alert"
+        >
           <div className="d-flex align-items-center">
-            <i className={`bi ${feedback.type === 'success' ? 'bi-check-circle-fill text-success' : 'bi-exclamation-triangle-fill text-danger'} fs-5 me-2`} />
+            <i
+              className={`bi ${feedback.type === 'success' ? 'bi-check-circle-fill text-success' : 'bi-exclamation-triangle-fill text-danger'} fs-5 me-2`}
+            />
             <span className="fw-medium">{feedback.message}</span>
-            <button type="button" className="btn-close ms-auto" aria-label="Đóng" onClick={() => setFeedback(null)} />
+            <button
+              type="button"
+              className="btn-close ms-auto"
+              aria-label="Đóng"
+              onClick={() => setFeedback(null)}
+            />
           </div>
         </div>
       )}
@@ -245,7 +274,9 @@ export default function EmployerProfilePage() {
             )}
           </div>
 
-          <h2 className="h5 fw-bold text-dark mb-1">{form.companyName || 'Chưa đặt tên doanh nghiệp'}</h2>
+          <h2 className="h5 fw-bold text-dark mb-1">
+            {form.companyName || 'Chưa đặt tên doanh nghiệp'}
+          </h2>
           <div className="mb-3">
             {verificationStatus === 'VERIFIED' ? (
               <span className="badge bg-success-subtle text-success border border-success-subtle px-3 py-1 rounded-pill">
@@ -290,7 +321,9 @@ export default function EmployerProfilePage() {
           <div className="text-start border-top pt-3 small text-muted">
             <div className="mb-2 d-flex align-items-center gap-2">
               <i className="bi bi-upc-scan text-success" />
-              <span>MST: <strong>{form.taxCode || '---'}</strong></span>
+              <span>
+                MST: <strong>{form.taxCode || '---'}</strong>
+              </span>
             </div>
             <div className="mb-2 d-flex align-items-center gap-2">
               <i className="bi bi-telephone text-success" />
@@ -299,7 +332,12 @@ export default function EmployerProfilePage() {
             {form.companyWebsite && (
               <div className="mb-2 d-flex align-items-center gap-2 text-truncate">
                 <i className="bi bi-globe2 text-success" />
-                <a href={form.companyWebsite} target="_blank" rel="noreferrer" className="text-decoration-none text-truncate">
+                <a
+                  href={form.companyWebsite}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-decoration-none text-truncate"
+                >
                   {form.companyWebsite.replace(/^https?:\/\//, '')}
                 </a>
               </div>
@@ -334,7 +372,9 @@ export default function EmployerProfilePage() {
                 </div>
 
                 <div className="col-md-6">
-                  <label htmlFor="emp-taxCode" className="form-label fw-semibold">Mã số thuế</label>
+                  <label htmlFor="emp-taxCode" className="form-label fw-semibold">
+                    Mã số thuế
+                  </label>
                   <div className="input-group">
                     <input
                       id="emp-taxCode"
@@ -352,7 +392,9 @@ export default function EmployerProfilePage() {
                 </div>
 
                 <div className="col-md-6">
-                  <label htmlFor="emp-license" className="form-label fw-semibold">Số giấy phép kinh doanh</label>
+                  <label htmlFor="emp-license" className="form-label fw-semibold">
+                    Số giấy phép kinh doanh
+                  </label>
                   <div className="input-group">
                     <input
                       id="emp-license"
@@ -379,7 +421,9 @@ export default function EmployerProfilePage() {
                     className="form-control rounded-3"
                     placeholder="Nhập họ và tên người đại diện"
                     value={form.representativeName}
-                    onChange={(e) => setForm({ ...form, representativeName: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, representativeName: e.target.value })
+                    }
                     required
                   />
                 </div>
@@ -394,7 +438,9 @@ export default function EmployerProfilePage() {
                     className="form-control rounded-3"
                     placeholder="Nhập chức vụ (Giám đốc, Tổng giám đốc...)"
                     value={form.representativePosition}
-                    onChange={(e) => setForm({ ...form, representativePosition: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, representativePosition: e.target.value })
+                    }
                     required
                   />
                 </div>
@@ -422,7 +468,9 @@ export default function EmployerProfilePage() {
                 </div>
 
                 <div className="col-md-6">
-                  <label htmlFor="emp-website" className="form-label fw-semibold">Website công ty</label>
+                  <label htmlFor="emp-website" className="form-label fw-semibold">
+                    Website công ty
+                  </label>
                   <input
                     id="emp-website"
                     type="url"
@@ -434,7 +482,9 @@ export default function EmployerProfilePage() {
                 </div>
 
                 <div className="col-md-6">
-                  <label htmlFor="emp-size" className="form-label fw-semibold">Quy mô nhân sự</label>
+                  <label htmlFor="emp-size" className="form-label fw-semibold">
+                    Quy mô nhân sự
+                  </label>
                   <select
                     id="emp-size"
                     title="Quy mô nhân sự"
@@ -474,8 +524,15 @@ export default function EmployerProfilePage() {
               <div className="row g-3">
                 <div className="col-12">
                   <div className="d-flex justify-content-between align-items-center mb-1">
-                    <label htmlFor="emp-description" className="form-label fw-semibold mb-0">Mô tả doanh nghiệp & Môi trường làm việc</label>
-                    <small className="text-muted">{form.description.length}/3000 ký tự</small>
+                    <label
+                      htmlFor="emp-description"
+                      className="form-label fw-semibold mb-0"
+                    >
+                      Mô tả doanh nghiệp & Môi trường làm việc
+                    </label>
+                    <small className="text-muted">
+                      {form.description.length}/3000 ký tự
+                    </small>
                   </div>
                   <textarea
                     id="emp-description"
@@ -498,7 +555,11 @@ export default function EmployerProfilePage() {
               >
                 {saving ? (
                   <>
-                    <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
+                    <span
+                      className="spinner-border spinner-border-sm"
+                      role="status"
+                      aria-hidden="true"
+                    />
                     <span>Đang lưu hồ sơ...</span>
                   </>
                 ) : (

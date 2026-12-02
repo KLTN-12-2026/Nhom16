@@ -14,7 +14,11 @@ const createCvAnalysisService = ({ provider = env.ai.provider, services = {} } =
     async analyze(cvText) {
       const service = providers[provider]
       if (!service) {
-        throw new ApiError(500, `AI provider không được hỗ trợ: ${provider}`, 'AI_PROVIDER_NOT_SUPPORTED')
+        throw new ApiError(
+          500,
+          `AI provider không được hỗ trợ: ${provider}`,
+          'AI_PROVIDER_NOT_SUPPORTED',
+        )
       }
       return service.analyze(cvText)
     },

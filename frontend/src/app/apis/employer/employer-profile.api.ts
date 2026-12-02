@@ -37,8 +37,7 @@ export interface UpdateEmployerProfilePayload {
   representativePosition?: string
 }
 
-export const getEmployerProfileApi = () =>
-  fetchApi<EmployerProfile>('/employer/profile')
+export const getEmployerProfileApi = () => fetchApi<EmployerProfile>('/employer/profile')
 
 export const updateEmployerProfileApi = (payload: UpdateEmployerProfilePayload) =>
   fetchApi<EmployerProfile>('/employer/profile', {

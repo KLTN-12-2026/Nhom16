@@ -37,7 +37,10 @@ export default function CandidateProfilePage() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [avatarTimestamp, setAvatarTimestamp] = useState<number>(Date.now())
   const [hasCustomAvatar, setHasCustomAvatar] = useState(false)
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
+  const [feedback, setFeedback] = useState<{
+    type: 'success' | 'error'
+    message: string
+  } | null>(null)
 
   const [form, setForm] = useState({
     fullName: '',
@@ -67,7 +70,8 @@ export default function CandidateProfilePage() {
         }
       })
       .catch((err) => {
-        const message = err instanceof ApiClientError ? err.message : 'Không thể tải thông tin hồ sơ.'
+        const message =
+          err instanceof ApiClientError ? err.message : 'Không thể tải thông tin hồ sơ.'
         setFeedback({ type: 'error', message })
       })
       .finally(() => {
@@ -92,13 +96,19 @@ export default function CandidateProfilePage() {
     if (!file) return
 
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      setFeedback({ type: 'error', message: 'Vui lòng chọn file ảnh có định dạng JPG, PNG hoặc WEBP.' })
+      setFeedback({
+        type: 'error',
+        message: 'Vui lòng chọn file ảnh có định dạng JPG, PNG hoặc WEBP.',
+      })
       e.target.value = ''
       return
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      setFeedback({ type: 'error', message: 'Kích thước ảnh đại diện không được vượt quá 5MB.' })
+      setFeedback({
+        type: 'error',
+        message: 'Kích thước ảnh đại diện không được vượt quá 5MB.',
+      })
       e.target.value = ''
       return
     }
@@ -111,10 +121,13 @@ export default function CandidateProfilePage() {
       setHasCustomAvatar(true)
       const timestamp = Date.now()
       setAvatarTimestamp(timestamp)
-      window.dispatchEvent(new CustomEvent('candidate-avatar-updated', { detail: { timestamp } }))
+      window.dispatchEvent(
+        new CustomEvent('candidate-avatar-updated', { detail: { timestamp } }),
+      )
       setFeedback({ type: 'success', message: 'Cập nhật ảnh đại diện thành công!' })
     } catch (err) {
-      const message = err instanceof ApiClientError ? err.message : 'Không thể tải ảnh đại diện lên.'
+      const message =
+        err instanceof ApiClientError ? err.message : 'Không thể tải ảnh đại diện lên.'
       setFeedback({ type: 'error', message })
     } finally {
       setUploadingAvatar(false)
@@ -132,10 +145,13 @@ export default function CandidateProfilePage() {
       setHasCustomAvatar(false)
       const timestamp = Date.now()
       setAvatarTimestamp(timestamp)
-      window.dispatchEvent(new CustomEvent('candidate-avatar-updated', { detail: { timestamp } }))
+      window.dispatchEvent(
+        new CustomEvent('candidate-avatar-updated', { detail: { timestamp } }),
+      )
       setFeedback({ type: 'success', message: 'Đã xóa ảnh đại diện.' })
     } catch (err) {
-      const message = err instanceof ApiClientError ? err.message : 'Không thể xóa ảnh đại diện.'
+      const message =
+        err instanceof ApiClientError ? err.message : 'Không thể xóa ảnh đại diện.'
       setFeedback({ type: 'error', message })
     } finally {
       setUploadingAvatar(false)
@@ -151,7 +167,10 @@ export default function CandidateProfilePage() {
       await updateCandidateProfileApi(form)
       setFeedback({ type: 'success', message: 'Cập nhật hồ sơ ứng viên thành công!' })
     } catch (err) {
-      const message = err instanceof ApiClientError ? err.message : 'Cập nhật thất bại. Vui lòng thử lại.'
+      const message =
+        err instanceof ApiClientError
+          ? err.message
+          : 'Cập nhật thất bại. Vui lòng thử lại.'
       setFeedback({ type: 'error', message })
     } finally {
       setSaving(false)
@@ -167,7 +186,10 @@ export default function CandidateProfilePage() {
   }
 
   const removeSkill = (skillToRemove: string) => {
-    setForm((prev) => ({ ...prev, skills: prev.skills.filter((s) => s !== skillToRemove) }))
+    setForm((prev) => ({
+      ...prev,
+      skills: prev.skills.filter((s) => s !== skillToRemove),
+    }))
   }
 
   if (loading) {
@@ -189,16 +211,29 @@ export default function CandidateProfilePage() {
         <div>
           <span className="eyebrow">Hồ sơ nghề nghiệp</span>
           <h1>Quản lý hồ sơ cá nhân</h1>
-          <p>Hoàn thiện thông tin cá nhân và ảnh đại diện để gây ấn tượng mạnh với nhà tuyển dụng và tối ưu AI matching.</p>
+          <p>
+            Hoàn thiện thông tin cá nhân và ảnh đại diện để gây ấn tượng mạnh với nhà
+            tuyển dụng và tối ưu AI matching.
+          </p>
         </div>
       </div>
 
       {feedback && (
-        <div className={`alert ${feedback.type === 'success' ? 'alert-success border-success-subtle' : 'alert-danger border-danger-subtle'} alert-dismissible fade show rounded-4 mb-4 shadow-sm`} role="alert">
+        <div
+          className={`alert ${feedback.type === 'success' ? 'alert-success border-success-subtle' : 'alert-danger border-danger-subtle'} alert-dismissible fade show rounded-4 mb-4 shadow-sm`}
+          role="alert"
+        >
           <div className="d-flex align-items-center">
-            <i className={`bi ${feedback.type === 'success' ? 'bi-check-circle-fill text-success' : 'bi-exclamation-triangle-fill text-danger'} fs-5 me-2`} />
+            <i
+              className={`bi ${feedback.type === 'success' ? 'bi-check-circle-fill text-success' : 'bi-exclamation-triangle-fill text-danger'} fs-5 me-2`}
+            />
             <span className="fw-medium">{feedback.message}</span>
-            <button type="button" className="btn-close ms-auto" aria-label="Đóng" onClick={() => setFeedback(null)} />
+            <button
+              type="button"
+              className="btn-close ms-auto"
+              aria-label="Đóng"
+              onClick={() => setFeedback(null)}
+            />
           </div>
         </div>
       )}
@@ -257,7 +292,9 @@ export default function CandidateProfilePage() {
             <small>JPG, PNG hoặc WEBP · tối đa 5 MB</small>
           </div>
 
-          <h2 className="h5 fw-bold text-dark mb-1">{form.fullName || 'Chưa đặt họ tên'}</h2>
+          <h2 className="h5 fw-bold text-dark mb-1">
+            {form.fullName || 'Chưa đặt họ tên'}
+          </h2>
           <p className="text-muted small mb-2">{form.title || 'Ứng viên tìm việc'}</p>
 
           <div className="profile-completeness">
@@ -296,7 +333,9 @@ export default function CandidateProfilePage() {
             </div>
             <div className="d-flex align-items-center gap-2">
               <i className="bi bi-geo-alt text-success" />
-              <span className="text-truncate">{form.address || 'Chưa cập nhật địa chỉ'}</span>
+              <span className="text-truncate">
+                {form.address || 'Chưa cập nhật địa chỉ'}
+              </span>
             </div>
           </div>
         </aside>
@@ -324,7 +363,9 @@ export default function CandidateProfilePage() {
                 </div>
 
                 <div className="col-md-6">
-                  <label htmlFor="candidate-email" className="form-label fw-semibold">Email đăng ký tài khoản</label>
+                  <label htmlFor="candidate-email" className="form-label fw-semibold">
+                    Email đăng ký tài khoản
+                  </label>
                   <div className="input-group">
                     <input
                       id="candidate-email"
@@ -342,7 +383,9 @@ export default function CandidateProfilePage() {
                 </div>
 
                 <div className="col-md-6">
-                  <label htmlFor="candidate-phone" className="form-label fw-semibold">Số điện thoại liên hệ</label>
+                  <label htmlFor="candidate-phone" className="form-label fw-semibold">
+                    Số điện thoại liên hệ
+                  </label>
                   <input
                     id="candidate-phone"
                     type="tel"
@@ -354,7 +397,9 @@ export default function CandidateProfilePage() {
                 </div>
 
                 <div className="col-md-6">
-                  <label htmlFor="candidate-address" className="form-label fw-semibold">Địa chỉ hiện tại</label>
+                  <label htmlFor="candidate-address" className="form-label fw-semibold">
+                    Địa chỉ hiện tại
+                  </label>
                   <input
                     id="candidate-address"
                     type="text"
@@ -373,7 +418,9 @@ export default function CandidateProfilePage() {
               </h3>
               <div className="row g-3">
                 <div className="col-12">
-                  <label htmlFor="candidate-title" className="form-label fw-semibold">Vị trí / Chức danh mong muốn</label>
+                  <label htmlFor="candidate-title" className="form-label fw-semibold">
+                    Vị trí / Chức danh mong muốn
+                  </label>
                   <input
                     id="candidate-title"
                     type="text"
@@ -386,7 +433,12 @@ export default function CandidateProfilePage() {
 
                 <div className="col-12">
                   <div className="d-flex justify-content-between align-items-center mb-1">
-                    <label htmlFor="candidate-bio" className="form-label fw-semibold mb-0">Giới thiệu ngắn về bản thân</label>
+                    <label
+                      htmlFor="candidate-bio"
+                      className="form-label fw-semibold mb-0"
+                    >
+                      Giới thiệu ngắn về bản thân
+                    </label>
                     <small className="text-muted">{form.bio.length}/2000 ký tự</small>
                   </div>
                   <textarea
@@ -453,18 +505,22 @@ export default function CandidateProfilePage() {
               )}
 
               <div>
-                <span className="text-muted small fw-semibold d-block mb-2">Gợi ý kỹ năng phổ biến:</span>
+                <span className="text-muted small fw-semibold d-block mb-2">
+                  Gợi ý kỹ năng phổ biến:
+                </span>
                 <div className="d-flex flex-wrap gap-2">
-                  {POPULAR_SKILL_SUGGESTIONS.filter((s) => !form.skills.includes(s)).slice(0, 10).map((suggestion) => (
-                    <button
-                      key={suggestion}
-                      type="button"
-                      className="skill-suggest-tag"
-                      onClick={() => addSkill(suggestion)}
-                    >
-                      <i className="bi bi-plus" /> {suggestion}
-                    </button>
-                  ))}
+                  {POPULAR_SKILL_SUGGESTIONS.filter((s) => !form.skills.includes(s))
+                    .slice(0, 10)
+                    .map((suggestion) => (
+                      <button
+                        key={suggestion}
+                        type="button"
+                        className="skill-suggest-tag"
+                        onClick={() => addSkill(suggestion)}
+                      >
+                        <i className="bi bi-plus" /> {suggestion}
+                      </button>
+                    ))}
                 </div>
               </div>
             </div>
@@ -477,7 +533,11 @@ export default function CandidateProfilePage() {
               >
                 {saving ? (
                   <>
-                    <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
+                    <span
+                      className="spinner-border spinner-border-sm"
+                      role="status"
+                      aria-hidden="true"
+                    />
                     <span>Đang lưu hồ sơ...</span>
                   </>
                 ) : (

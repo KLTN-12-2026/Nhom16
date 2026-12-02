@@ -8,8 +8,7 @@ const validationError = (error, message = 'Dữ liệu gửi lên chưa hợp l�
   return new ApiError(422, message, 'VALIDATION_ERROR', details)
 }
 
-const unauthorizedError = (message = 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.') => (
+const unauthorizedError = (message = 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.') =>
   new ApiError(401, message, 'UNAUTHORIZED')
-)
 
 module.exports = { unauthorizedError, validationError }

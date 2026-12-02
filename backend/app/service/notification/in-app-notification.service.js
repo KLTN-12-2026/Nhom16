@@ -20,7 +20,10 @@ const markNotificationRead = async (userId, id) => {
 }
 
 const markAllNotificationsRead = async (userId) => {
-  await db.Notification.update({ readAt: new Date() }, { where: { userId, readAt: null } })
+  await db.Notification.update(
+    { readAt: new Date() },
+    { where: { userId, readAt: null } },
+  )
   return listNotifications(userId)
 }
 

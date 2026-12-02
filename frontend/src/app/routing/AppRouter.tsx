@@ -29,18 +29,30 @@ const CandidateHomePage = lazy(() => import('../pages/candidate/CandidateHomePag
 const CandidateCvPage = lazy(() => import('../pages/candidate/CandidateCvPage'))
 const CandidateJobsPage = lazy(() => import('../pages/candidate/CandidateJobsPage'))
 const CandidateProfilePage = lazy(() => import('../pages/candidate/CandidateProfilePage'))
-const CandidateApplicationsPage = lazy(() => import('../pages/candidate/CandidateApplicationsPage'))
-const CandidateSavedJobsPage = lazy(() => import('../pages/candidate/CandidateSavedJobsPage'))
+const CandidateApplicationsPage = lazy(
+  () => import('../pages/candidate/CandidateApplicationsPage'),
+)
+const CandidateSavedJobsPage = lazy(
+  () => import('../pages/candidate/CandidateSavedJobsPage'),
+)
 const CandidateAiMatchPage = lazy(() => import('../pages/candidate/CandidateAiMatchPage'))
-const CandidateJobRecommendationsPage = lazy(() => import('../pages/candidate/CandidateJobRecommendationsPage'))
+const CandidateJobRecommendationsPage = lazy(
+  () => import('../pages/candidate/CandidateJobRecommendationsPage'),
+)
 const ComingSoonPage = lazy(() => import('../pages/common/ComingSoonPage'))
 const EmployerHomePage = lazy(() => import('../pages/employer/EmployerHomePage'))
 const EmployerProfilePage = lazy(() => import('../pages/employer/EmployerProfilePage'))
 const EmployerJobsPage = lazy(() => import('../pages/employer/EmployerJobsPage'))
 const EmployerJobFormPage = lazy(() => import('../pages/employer/EmployerJobFormPage'))
-const EmployerApplicationsPage = lazy(() => import('../pages/employer/EmployerApplicationsPage'))
-const EmployerFavoriteCandidatesPage = lazy(() => import('../pages/employer/EmployerFavoriteCandidatesPage'))
-const EmployerRecommendationsPage = lazy(() => import('../pages/employer/EmployerRecommendationsPage'))
+const EmployerApplicationsPage = lazy(
+  () => import('../pages/employer/EmployerApplicationsPage'),
+)
+const EmployerFavoriteCandidatesPage = lazy(
+  () => import('../pages/employer/EmployerFavoriteCandidatesPage'),
+)
+const EmployerRecommendationsPage = lazy(
+  () => import('../pages/employer/EmployerRecommendationsPage'),
+)
 const EmployerJdAiPage = lazy(() => import('../pages/employer/EmployerJdAiPage'))
 const HomePage = lazy(() => import('../pages/home/HomePage'))
 const CategoriesPage = lazy(() => import('../pages/public/CategoriesPage'))
@@ -73,58 +85,151 @@ export function AppRouter() {
   return (
     <Suspense fallback={<FullPageLoader />}>
       <Routes>
-      <Route element={<PublicLayout />}>
-        <Route index element={<HomeEntry />} />
-        <Route path="jobs" element={<JobsEntry />} />
-        <Route path="jobs/:id" element={<JobDetailPage />} />
-        <Route path="cv-analysis" element={<CvAnalysisPage />} />
-        <Route path="categories" element={<CategoriesPage />} />
-        <Route path="for-employers" element={<ForEmployersPage />} />
-        <Route path="auth/login" element={<LoginPage />} />
-        <Route path="auth/forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="auth/google-complete" element={<GoogleCompletePage />} />
-        <Route path="auth/register" element={<RegisterPage />} />
-        <Route path="reset-password" element={<ResetPasswordPage />} />
-        <Route path="verify-email" element={<VerifyEmailPage />} />
-      </Route>
+        <Route element={<PublicLayout />}>
+          <Route index element={<HomeEntry />} />
+          <Route path="jobs" element={<JobsEntry />} />
+          <Route path="jobs/:id" element={<JobDetailPage />} />
+          <Route path="cv-analysis" element={<CvAnalysisPage />} />
+          <Route path="categories" element={<CategoriesPage />} />
+          <Route path="for-employers" element={<ForEmployersPage />} />
+          <Route path="auth/login" element={<LoginPage />} />
+          <Route path="auth/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="auth/google-complete" element={<GoogleCompletePage />} />
+          <Route path="auth/register" element={<RegisterPage />} />
+          <Route path="reset-password" element={<ResetPasswordPage />} />
+          <Route path="verify-email" element={<VerifyEmailPage />} />
+        </Route>
 
-      <Route path="candidate" element={<RequireAuth><RequireRole role={ROLE.CANDIDATE}><CandidateLayout /></RequireRole></RequireAuth>}>
-        <Route index element={<CandidateHomePage />} />
-        <Route path="jobs" element={<CandidateJobsPage />} />
-        <Route path="jobs/:id" element={<JobDetailPage />} />
-        <Route path="cv" element={<RequirePermission permission={PERMISSION.CV_MANAGE}><CandidateCvPage /></RequirePermission>} />
-        <Route path="profile" element={<CandidateProfilePage />} />
-        <Route path="applications" element={<CandidateApplicationsPage />} />
-        <Route path="applications/:applicationId/job" element={<JobDetailPage />} />
-        <Route path="saved-jobs" element={<CandidateSavedJobsPage />} />
-        <Route path="recommendations" element={<RequirePermission permission={PERMISSION.JOB_RECOMMENDATION_VIEW}><CandidateJobRecommendationsPage /></RequirePermission>} />
-        <Route path="ai/job-match" element={<CandidateAiMatchPage />} />
-        <Route path="*" element={<ComingSoonPage />} />
-      </Route>
+        <Route
+          path="candidate"
+          element={
+            <RequireAuth>
+              <RequireRole role={ROLE.CANDIDATE}>
+                <CandidateLayout />
+              </RequireRole>
+            </RequireAuth>
+          }
+        >
+          <Route index element={<CandidateHomePage />} />
+          <Route path="jobs" element={<CandidateJobsPage />} />
+          <Route path="jobs/:id" element={<JobDetailPage />} />
+          <Route
+            path="cv"
+            element={
+              <RequirePermission permission={PERMISSION.CV_MANAGE}>
+                <CandidateCvPage />
+              </RequirePermission>
+            }
+          />
+          <Route path="profile" element={<CandidateProfilePage />} />
+          <Route path="applications" element={<CandidateApplicationsPage />} />
+          <Route path="applications/:applicationId/job" element={<JobDetailPage />} />
+          <Route path="saved-jobs" element={<CandidateSavedJobsPage />} />
+          <Route
+            path="recommendations"
+            element={
+              <RequirePermission permission={PERMISSION.JOB_RECOMMENDATION_VIEW}>
+                <CandidateJobRecommendationsPage />
+              </RequirePermission>
+            }
+          />
+          <Route path="ai/job-match" element={<CandidateAiMatchPage />} />
+          <Route path="*" element={<ComingSoonPage />} />
+        </Route>
 
-      <Route path="employer" element={<RequireAuth><RequireRole role={ROLE.EMPLOYER}><EmployerLayout /></RequireRole></RequireAuth>}>
-        <Route index element={<EmployerHomePage />} />
-        <Route path="company" element={<EmployerProfilePage />} />
-        <Route path="profile" element={<EmployerProfilePage />} />
-        <Route path="jobs" element={<EmployerJobsPage />} />
-        <Route path="jobs/new" element={<EmployerJobFormPage />} />
-        <Route path="jobs/:id/edit" element={<EmployerJobFormPage />} />
-        <Route path="applications" element={<EmployerApplicationsPage />} />
-        <Route path="favorite-candidates" element={<EmployerFavoriteCandidatesPage />} />
-        <Route path="recommendations" element={<RequirePermission permission={PERMISSION.CANDIDATE_RECOMMENDATION_VIEW}><EmployerRecommendationsPage /></RequirePermission>} />
-        <Route path="ai/jd-analysis" element={<EmployerJdAiPage />} />
-        <Route path="*" element={<ComingSoonPage />} />
-      </Route>
+        <Route
+          path="employer"
+          element={
+            <RequireAuth>
+              <RequireRole role={ROLE.EMPLOYER}>
+                <EmployerLayout />
+              </RequireRole>
+            </RequireAuth>
+          }
+        >
+          <Route index element={<EmployerHomePage />} />
+          <Route path="company" element={<EmployerProfilePage />} />
+          <Route path="profile" element={<EmployerProfilePage />} />
+          <Route path="jobs" element={<EmployerJobsPage />} />
+          <Route path="jobs/new" element={<EmployerJobFormPage />} />
+          <Route path="jobs/:id/edit" element={<EmployerJobFormPage />} />
+          <Route path="applications" element={<EmployerApplicationsPage />} />
+          <Route
+            path="favorite-candidates"
+            element={<EmployerFavoriteCandidatesPage />}
+          />
+          <Route
+            path="recommendations"
+            element={
+              <RequirePermission permission={PERMISSION.CANDIDATE_RECOMMENDATION_VIEW}>
+                <EmployerRecommendationsPage />
+              </RequirePermission>
+            }
+          />
+          <Route path="ai/jd-analysis" element={<EmployerJdAiPage />} />
+          <Route path="*" element={<ComingSoonPage />} />
+        </Route>
 
-      <Route path="admin" element={<RequireAuth><RequireRole role={ROLE.ADMIN}><AdminLayout /></RequireRole></RequireAuth>}>
-        <Route path="dashboard" element={<RequirePermission permission={PERMISSION.ADMIN_STATISTICS_VIEW}><AdminDashboardPage /></RequirePermission>} />
-        <Route path="employers" element={<RequirePermission permission={PERMISSION.ADMIN_USER_MANAGE}><EmployerReviewPage /></RequirePermission>} />
-        <Route path="users" element={<RequirePermission permission={PERMISSION.ADMIN_USER_MANAGE}><AdminUsersPage /></RequirePermission>} />
-        <Route path="jobs" element={<RequirePermission permission={PERMISSION.ADMIN_JOB_MANAGE}><AdminJobsPage /></RequirePermission>} />
-        <Route path="categories" element={<RequirePermission permission={PERMISSION.ADMIN_CATEGORY_MANAGE}><AdminCategoriesPage /></RequirePermission>} />
-        <Route path="reports" element={<RequirePermission permission={PERMISSION.ADMIN_REPORT_MANAGE}><AdminReportsPage /></RequirePermission>} />
-        <Route path="*" element={<ComingSoonPage />} />
-      </Route>
+        <Route
+          path="admin"
+          element={
+            <RequireAuth>
+              <RequireRole role={ROLE.ADMIN}>
+                <AdminLayout />
+              </RequireRole>
+            </RequireAuth>
+          }
+        >
+          <Route
+            path="dashboard"
+            element={
+              <RequirePermission permission={PERMISSION.ADMIN_STATISTICS_VIEW}>
+                <AdminDashboardPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="employers"
+            element={
+              <RequirePermission permission={PERMISSION.ADMIN_USER_MANAGE}>
+                <EmployerReviewPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="users"
+            element={
+              <RequirePermission permission={PERMISSION.ADMIN_USER_MANAGE}>
+                <AdminUsersPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="jobs"
+            element={
+              <RequirePermission permission={PERMISSION.ADMIN_JOB_MANAGE}>
+                <AdminJobsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="categories"
+            element={
+              <RequirePermission permission={PERMISSION.ADMIN_CATEGORY_MANAGE}>
+                <AdminCategoriesPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="reports"
+            element={
+              <RequirePermission permission={PERMISSION.ADMIN_REPORT_MANAGE}>
+                <AdminReportsPage />
+              </RequirePermission>
+            }
+          />
+          <Route path="*" element={<ComingSoonPage />} />
+        </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

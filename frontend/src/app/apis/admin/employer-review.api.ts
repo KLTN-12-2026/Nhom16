@@ -16,9 +16,15 @@ export interface PendingEmployer {
   emailVerified: boolean
 }
 
-export const getPendingEmployersApi = () => fetchApi<{ profiles: PendingEmployer[] }>('/admin/employers/pending')
+export const getPendingEmployersApi = () =>
+  fetchApi<{ profiles: PendingEmployer[] }>('/admin/employers/pending')
 
-export const reviewEmployerApi = (id: number, decision: 'APPROVE' | 'REJECT', reason = '') => fetchApi<{ id: number; verificationStatus: string }>(`/admin/employers/${id}/review`, {
-  method: 'POST',
-  body: JSON.stringify({ decision, reason }),
-})
+export const reviewEmployerApi = (
+  id: number,
+  decision: 'APPROVE' | 'REJECT',
+  reason = '',
+) =>
+  fetchApi<{ id: number; verificationStatus: string }>(`/admin/employers/${id}/review`, {
+    method: 'POST',
+    body: JSON.stringify({ decision, reason }),
+  })

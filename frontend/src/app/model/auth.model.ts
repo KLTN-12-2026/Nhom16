@@ -60,9 +60,13 @@ export interface GoogleCompletePayload {
   representativePosition?: string
 }
 
-export interface GoogleResendPayload { challengeId: string }
+export interface GoogleResendPayload {
+  challengeId: string
+}
 
-export interface ForgotPasswordPayload { email: string }
+export interface ForgotPasswordPayload {
+  email: string
+}
 
 export interface ResetPasswordPayload {
   token: string
@@ -70,5 +74,9 @@ export interface ResetPasswordPayload {
   confirmPassword: string
 }
 
-export interface VerifyEmailPayload { token: string }
-export interface ResendVerificationPayload { email: string }
+export interface VerifyEmailPayload {
+  token: string
+}
+export interface ResendVerificationPayload {
+  email: string
+}

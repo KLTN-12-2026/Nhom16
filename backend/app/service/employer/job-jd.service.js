@@ -55,7 +55,12 @@ const downloadPublicJobJd = async (jobId, fileId) => {
       deadline: { [Op.gte]: new Date().toISOString().slice(0, 10) },
     },
   })
-  if (!job) throw new ApiError(404, 'Tin tuyển dụng không tồn tại hoặc đã hết hạn.', 'JOB_NOT_FOUND')
+  if (!job)
+    throw new ApiError(
+      404,
+      'Tin tuyển dụng không tồn tại hoặc đã hết hạn.',
+      'JOB_NOT_FOUND',
+    )
 
   const file = await db.JobJdFile.findOne({ where: { id: fileId, jobId } })
   if (!file) throw new ApiError(404, 'Không tìm thấy file JD.', 'JD_NOT_FOUND')

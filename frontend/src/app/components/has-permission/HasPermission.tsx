@@ -10,7 +10,11 @@ interface HasPermissionProps {
   fallback?: ReactNode
 }
 
-export function HasPermission({ permission, children, fallback = null }: HasPermissionProps) {
+export function HasPermission({
+  permission,
+  children,
+  fallback = null,
+}: HasPermissionProps) {
   const { user } = useAuth()
   return hasPermission(user?.permissions, permission) ? <>{children}</> : <>{fallback}</>
 }

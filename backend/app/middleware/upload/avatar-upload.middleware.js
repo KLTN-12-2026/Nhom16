@@ -29,7 +29,13 @@ const upload = multer({
   fileFilter: (req, file, callback) => {
     const extension = path.extname(file.originalname).toLowerCase()
     if (!allowedImageTypes[extension] || allowedImageTypes[extension] !== file.mimetype) {
-      return callback(new ApiError(400, 'Ảnh đại diện chỉ chấp nhận định dạng JPG, PNG hoặc WEBP.', 'INVALID_AVATAR_FILE'))
+      return callback(
+        new ApiError(
+          400,
+          'Ảnh đại diện chỉ chấp nhận định dạng JPG, PNG hoặc WEBP.',
+          'INVALID_AVATAR_FILE',
+        ),
+      )
     }
     return callback(null, true)
   },
@@ -38,21 +44,35 @@ const upload = multer({
   { name: 'avatar', maxCount: 1 },
 ])
 
-const uploadCandidateAvatar = (req, res, next) => upload(req, res, (error) => {
-  if (!error) {
-    const uploadedFile = req.files?.file?.[0] || req.files?.avatar?.[0]
-    if (!uploadedFile) {
-      return next(new ApiError(400, 'Vui lòng chọn file ảnh đại diện.', 'AVATAR_FILE_REQUIRED'))
+const uploadCandidateAvatar = (req, res, next) =>
+  upload(req, res, (error) => {
+    if (!error) {
+      const uploadedFile = req.files?.file?.[0] || req.files?.avatar?.[0]
+      if (!uploadedFile) {
+        return next(
+          new ApiError(400, 'Vui lòng chọn file ảnh đại diện.', 'AVATAR_FILE_REQUIRED'),
+        )
+      }
+      req.file = uploadedFile
+      return next()
     }
-    req.file = uploadedFile
-    return next()
-  }
-  if (error instanceof multer.MulterError && error.code === 'LIMIT_FILE_SIZE') {
-    return next(new ApiError(413, 'Ảnh đại diện không được vượt quá 5 MB.', 'AVATAR_FILE_TOO_LARGE'))
-  }
-  if (error instanceof ApiError) return next(error)
-  return next(new ApiError(400, 'Không thể tải ảnh đại diện lên. Vui lòng kiểm tra lại file.', 'AVATAR_UPLOAD_FAILED'))
-})
+    if (error instanceof multer.MulterError && error.code === 'LIMIT_FILE_SIZE') {
+      return next(
+        new ApiError(
+          413,
+          'Ảnh đại diện không được vượt quá 5 MB.',
+          'AVATAR_FILE_TOO_LARGE',
+        ),
+      )
+    }
+    if (error instanceof ApiError) return next(error)
+    return next(
+      new ApiError(
+        400,
+        'Không thể tải ảnh đại diện lên. Vui lòng kiểm tra lại file.',
+        'AVATAR_UPLOAD_FAILED',
+      ),
+    )
+  })
 
 module.exports = { uploadCandidateAvatar, avatarDirectory }
-

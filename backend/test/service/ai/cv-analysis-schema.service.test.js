@@ -1,6 +1,8 @@
 const assert = require('node:assert/strict')
 
-const { validateCvAnalysis } = require('../../../app/service/ai/cv-analysis-schema.service')
+const {
+  validateCvAnalysis,
+} = require('../../../app/service/ai/cv-analysis-schema.service')
 
 describe('CV analysis schema service', () => {
   it('keeps only the structured internal CV analysis fields', () => {
@@ -25,7 +27,10 @@ describe('CV analysis schema service', () => {
   })
 
   it('rejects an invalid analysis JSON structure before database persistence', () => {
-    assert.throws(() => validateCvAnalysis({ extractionStatus: 'completed', skills: 'NodeJS' }), /Invalid CV analysis field/)
+    assert.throws(
+      () => validateCvAnalysis({ extractionStatus: 'completed', skills: 'NodeJS' }),
+      /Invalid CV analysis field/,
+    )
   })
 
   it('moves project and GitHub items out of certificates', () => {

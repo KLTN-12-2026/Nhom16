@@ -14,49 +14,94 @@ const maskEmail = (email) => {
   return `${name.slice(0, 2)}${'*'.repeat(Math.max(2, name.length - 2))}@${domain}`
 }
 
-const createGoogleAuthService = ({ clientId, emailQueue, employerProfileRepository, identityRepository, notificationRepository, otpSecret, recaptchaVerifier, redis, roleRepository, transactionManager, userRepository }) => {
+const createGoogleAuthService = ({
+  clientId,
+  emailQueue,
+  employerProfileRepository,
+  identityRepository,
+  notificationRepository,
+  otpSecret,
+  recaptchaVerifier,
+  redis,
+  roleRepository,
+  transactionManager,
+  userRepository,
+}) => {
   const client = new OAuth2Client(clientId)
   const challengeKey = (id) => `google-auth:challenge:${id}`
-  const hashCode = (id, code) => crypto.createHash('sha256').update(`${id}:${code}:${otpSecret}`).digest('hex')
+  const hashCode = (id, code) =>
+    crypto.createHash('sha256').update(`${id}:${code}:${otpSecret}`).digest('hex')
 
   return {
     async start(payload, context = {}) {
-      if (!clientId) throw new ApiError(503, 'Đăng nhập Google chưa được cấu hình.', 'GOOGLE_AUTH_NOT_CONFIGURED')
-      await recaptchaVerifier.verify({ token: payload.recaptchaToken, action: 'google_login', remoteIp: context.ip })
+      if (!clientId)
+        throw new ApiError(
+          503,
+          'Đăng nhập Google chưa được cấu hình.',
+          'GOOGLE_AUTH_NOT_CONFIGURED',
+        )
+      await recaptchaVerifier.verify({
+        token: payload.recaptchaToken,
+        action: 'google_login',
+        remoteIp: context.ip,
+      })
 
       let profile
       try {
-        const ticket = await client.verifyIdToken({ idToken: payload.credential, audience: clientId })
+        const ticket = await client.verifyIdToken({
+          idToken: payload.credential,
+          audience: clientId,
+        })
         profile = ticket.getPayload()
       } catch (error) {
-        throw new ApiError(401, 'Thông tin xác thực Google không hợp lệ.', 'GOOGLE_TOKEN_INVALID')
+        throw new ApiError(
+          401,
+          'Thông tin xác thực Google không hợp lệ.',
+          'GOOGLE_TOKEN_INVALID',
+        )
       }
       if (!profile?.sub || !profile.email || profile.email_verified !== true) {
-        throw new ApiError(401, 'Tài khoản Google chưa xác minh email.', 'GOOGLE_EMAIL_NOT_VERIFIED')
+        throw new ApiError(
+          401,
+          'Tài khoản Google chưa xác minh email.',
+          'GOOGLE_EMAIL_NOT_VERIFIED',
+        )
       }
 
       const email = profile.email.toLowerCase()
-      const identity = await identityRepository.findByProviderSubject('GOOGLE', profile.sub)
+      const identity = await identityRepository.findByProviderSubject(
+        'GOOGLE',
+        profile.sub,
+      )
       const existingUser = identity
         ? await userRepository.findByIdWithRoles(identity.userId)
         : await userRepository.findByEmailWithRoles(email)
       const challengeId = crypto.randomUUID()
       const code = crypto.randomInt(100000, 1000000).toString()
-      await redis.set(challengeKey(challengeId), JSON.stringify({
-        codeHash: hashCode(challengeId, code),
-        attempts: 0,
-        lastSentAt: Math.floor(Date.now() / 1000),
-        email,
-        fullName: profile.name || email.split('@')[0],
-        providerSubject: profile.sub,
-        userId: existingUser?.id || null,
-      }), 'EX', 600)
+      await redis.set(
+        challengeKey(challengeId),
+        JSON.stringify({
+          codeHash: hashCode(challengeId, code),
+          attempts: 0,
+          lastSentAt: Math.floor(Date.now() / 1000),
+          email,
+          fullName: profile.name || email.split('@')[0],
+          providerSubject: profile.sub,
+          userId: existingUser?.id || null,
+        }),
+        'EX',
+        600,
+      )
 
-      await emailQueue.add(EMAIL_JOBS.GOOGLE_OTP, {
-        code,
-        email,
-        fullName: profile.name || email.split('@')[0],
-      }, { jobId: `google-otp-${challengeId}` })
+      await emailQueue.add(
+        EMAIL_JOBS.GOOGLE_OTP,
+        {
+          code,
+          email,
+          fullName: profile.name || email.split('@')[0],
+        },
+        { jobId: `google-otp-${challengeId}` },
+      )
 
       return { challengeId, email: maskEmail(email), requiresProfile: !existingUser }
     },
@@ -82,16 +127,31 @@ const createGoogleAuthService = ({ clientId, emailQueue, employerProfileReposito
         challengeKey(payload.challengeId),
         hashCode(payload.challengeId, code),
       )
-      if (result === -1) throw new ApiError(422, 'Phiên xác minh đã hết hạn. Vui lòng chọn lại tài khoản Google.', 'GOOGLE_CHALLENGE_EXPIRED')
-      if (result > 0) throw new ApiError(429, `Vui lòng chờ ${result} giây trước khi gửi lại mã.`, 'GOOGLE_OTP_COOLDOWN', { retryAfter: result })
+      if (result === -1)
+        throw new ApiError(
+          422,
+          'Phiên xác minh đã hết hạn. Vui lòng chọn lại tài khoản Google.',
+          'GOOGLE_CHALLENGE_EXPIRED',
+        )
+      if (result > 0)
+        throw new ApiError(
+          429,
+          `Vui lòng chờ ${result} giây trước khi gửi lại mã.`,
+          'GOOGLE_OTP_COOLDOWN',
+          { retryAfter: result },
+        )
 
       const raw = await redis.get(challengeKey(payload.challengeId))
       const challenge = JSON.parse(raw)
-      await emailQueue.add(EMAIL_JOBS.GOOGLE_OTP, {
-        code,
-        email: challenge.email,
-        fullName: challenge.fullName,
-      }, { jobId: `google-otp-${payload.challengeId}-${now}` })
+      await emailQueue.add(
+        EMAIL_JOBS.GOOGLE_OTP,
+        {
+          code,
+          email: challenge.email,
+          fullName: challenge.fullName,
+        },
+        { jobId: `google-otp-${payload.challengeId}-${now}` },
+      )
       return { cooldownSeconds: 15 }
     },
 
@@ -112,7 +172,12 @@ const createGoogleAuthService = ({ clientId, emailQueue, employerProfileReposito
         return raw
       `
       const raw = await redis.eval(script, 1, key, expectedHash)
-      if (!raw) throw new ApiError(422, 'Mã xác minh không đúng hoặc đã hết hạn.', 'GOOGLE_OTP_INVALID')
+      if (!raw)
+        throw new ApiError(
+          422,
+          'Mã xác minh không đúng hoặc đã hết hạn.',
+          'GOOGLE_OTP_INVALID',
+        )
       const challenge = JSON.parse(raw)
 
       const result = await transactionManager.transaction(async (transaction) => {
@@ -126,36 +191,59 @@ const createGoogleAuthService = ({ clientId, emailQueue, employerProfileReposito
             throw new ApiError(422, 'Vui lòng chọn loại tài khoản.', 'ROLE_REQUIRED')
           }
           const role = await roleRepository.findById(payload.role, { transaction })
-          if (!role) throw new ApiError(503, 'Dữ liệu phân quyền chưa sẵn sàng.', 'ROLE_NOT_CONFIGURED')
-          user = await userRepository.create({
-            email: challenge.email,
-            fullName: challenge.fullName,
-            status: 'ACTIVE',
-            emailVerifiedAt: new Date(),
-          }, { transaction })
+          if (!role)
+            throw new ApiError(
+              503,
+              'Dữ liệu phân quyền chưa sẵn sàng.',
+              'ROLE_NOT_CONFIGURED',
+            )
+          user = await userRepository.create(
+            {
+              email: challenge.email,
+              fullName: challenge.fullName,
+              status: 'ACTIVE',
+              emailVerifiedAt: new Date(),
+            },
+            { transaction },
+          )
           await userRepository.assignRole(user.id, role.id, { transaction })
           if (payload.role === ROLES.EMPLOYER) {
-            const company = await employerProfileRepository.findByTaxCode(payload.taxCode, { transaction })
-            if (company) throw new ApiError(409, 'Mã số thuế này đã được đăng ký.', 'TAX_CODE_ALREADY_EXISTS')
-            const employerProfile = await employerProfileRepository.create({
-              userId: user.id,
-              companyName: payload.companyName,
-              taxCode: payload.taxCode,
-              businessLicenseNumber: payload.businessLicenseNumber,
-              companyPhone: payload.companyPhone,
-              companyAddress: payload.companyAddress,
-              companyWebsite: payload.companyWebsite,
-              representativeName: payload.representativeName,
-              representativePosition: payload.representativePosition,
-              verificationStatus: 'PENDING_REVIEW',
-            }, { transaction })
-            await notificationRepository?.createForRole(ROLES.ADMIN, {
-              type: 'EMPLOYER_PENDING_REVIEW',
-              title: 'Có doanh nghiệp mới chờ duyệt',
-              message: `${payload.companyName} vừa gửi hồ sơ xác minh doanh nghiệp.`,
-              entityType: 'EMPLOYER_PROFILE',
-              entityId: employerProfile.id,
-            }, { transaction })
+            const company = await employerProfileRepository.findByTaxCode(
+              payload.taxCode,
+              { transaction },
+            )
+            if (company)
+              throw new ApiError(
+                409,
+                'Mã số thuế này đã được đăng ký.',
+                'TAX_CODE_ALREADY_EXISTS',
+              )
+            const employerProfile = await employerProfileRepository.create(
+              {
+                userId: user.id,
+                companyName: payload.companyName,
+                taxCode: payload.taxCode,
+                businessLicenseNumber: payload.businessLicenseNumber,
+                companyPhone: payload.companyPhone,
+                companyAddress: payload.companyAddress,
+                companyWebsite: payload.companyWebsite,
+                representativeName: payload.representativeName,
+                representativePosition: payload.representativePosition,
+                verificationStatus: 'PENDING_REVIEW',
+              },
+              { transaction },
+            )
+            await notificationRepository?.createForRole(
+              ROLES.ADMIN,
+              {
+                type: 'EMPLOYER_PENDING_REVIEW',
+                title: 'Có doanh nghiệp mới chờ duyệt',
+                message: `${payload.companyName} vừa gửi hồ sơ xác minh doanh nghiệp.`,
+                entityType: 'EMPLOYER_PROFILE',
+                entityId: employerProfile.id,
+              },
+              { transaction },
+            )
           }
           isNewUser = true
         } else if (user.status === 'PENDING_VERIFICATION') {
@@ -163,16 +251,27 @@ const createGoogleAuthService = ({ clientId, emailQueue, employerProfileReposito
         }
 
         if (['LOCKED', 'DISABLED'].includes(user.status)) {
-          throw new ApiError(403, 'Tài khoản hiện không thể đăng nhập.', 'ACCOUNT_UNAVAILABLE')
+          throw new ApiError(
+            403,
+            'Tài khoản hiện không thể đăng nhập.',
+            'ACCOUNT_UNAVAILABLE',
+          )
         }
-        const identity = await identityRepository.findByProviderSubject('GOOGLE', challenge.providerSubject, { transaction })
+        const identity = await identityRepository.findByProviderSubject(
+          'GOOGLE',
+          challenge.providerSubject,
+          { transaction },
+        )
         if (!identity) {
-          await identityRepository.create({
-            userId: user.id,
-            provider: 'GOOGLE',
-            providerSubject: challenge.providerSubject,
-            emailSnapshot: challenge.email,
-          }, { transaction })
+          await identityRepository.create(
+            {
+              userId: user.id,
+              provider: 'GOOGLE',
+              providerSubject: challenge.providerSubject,
+              emailSnapshot: challenge.email,
+            },
+            { transaction },
+          )
         }
         return { isNewUser, userId: user.id }
       })
@@ -180,7 +279,11 @@ const createGoogleAuthService = ({ clientId, emailQueue, employerProfileReposito
       const user = await userRepository.findByIdWithRoles(result.userId)
       await userRepository.updateLastLogin(user.id)
       if (result.isNewUser) {
-        await emailQueue.add(EMAIL_JOBS.GOOGLE_WELCOME, { email: user.email, fullName: user.fullName }, { jobId: `google-welcome-${user.id}` })
+        await emailQueue.add(
+          EMAIL_JOBS.GOOGLE_WELCOME,
+          { email: user.email, fullName: user.fullName },
+          { jobId: `google-welcome-${user.id}` },
+        )
       }
       return toAuthUser(user)
     },

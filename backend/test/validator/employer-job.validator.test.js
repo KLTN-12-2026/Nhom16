@@ -23,7 +23,8 @@ const validPayload = () => ({
   experienceLevel: '1_2',
   employmentType: 'FULL_TIME',
   positionLevel: 'STAFF',
-  description: 'Phát triển và duy trì REST API cho nền tảng tuyển dụng bằng Node.js và MySQL.',
+  description:
+    'Phát triển và duy trì REST API cho nền tảng tuyển dụng bằng Node.js và MySQL.',
   requirements: ['Có kinh nghiệm phát triển Node.js trong dự án thực tế'],
   benefits: ['Được hưởng đầy đủ bảo hiểm theo quy định pháp luật'],
   skills: ['Node.js'],
@@ -58,7 +59,10 @@ describe('Employer job validator', () => {
   it('rejects a description that makes the UI look complete but has too little meaning', async () => {
     let error
     try {
-      await validateJob({ ...validPayload(), description: 'Mô tả công việc còn quá ngắn.' })
+      await validateJob({
+        ...validPayload(),
+        description: 'Mô tả công việc còn quá ngắn.',
+      })
     } catch (caught) {
       error = caught
     }
@@ -76,7 +80,9 @@ describe('Employer job validator', () => {
     }
 
     expect(error).to.have.property('statusCode', 422)
-    expect(Object.values(error.details).join(' ')).to.include('Mỗi yêu cầu cần mô tả rõ ít nhất 2 từ.')
+    expect(Object.values(error.details).join(' ')).to.include(
+      'Mỗi yêu cầu cần mô tả rõ ít nhất 2 từ.',
+    )
   })
 
   it('rejects an inverted salary range, including when the minimum is zero', async () => {
@@ -88,7 +94,9 @@ describe('Employer job validator', () => {
     }
 
     expect(error).to.have.property('statusCode', 422)
-    expect(Object.values(error.details).join(' ')).to.include('Mức lương tối đa phải lớn hơn hoặc bằng mức tối thiểu.')
+    expect(Object.values(error.details).join(' ')).to.include(
+      'Mức lương tối đa phải lớn hơn hoặc bằng mức tối thiểu.',
+    )
   })
 
   it('allows updates without the publish-only field', async () => {

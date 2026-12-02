@@ -29,7 +29,10 @@ export const jobActions = {
   favoriteRollback: createAction<number>(JOB_ACTIONS.FAVORITE_ROLLBACK),
 }
 
-export function jobsReducer(state: JobsState = initialState, action: UnknownAction): JobsState {
+export function jobsReducer(
+  state: JobsState = initialState,
+  action: UnknownAction,
+): JobsState {
   const payload = (action as UnknownAction & { payload?: unknown }).payload
   switch (action.type) {
     case JOB_ACTIONS.SELECT:

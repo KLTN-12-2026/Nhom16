@@ -8,7 +8,11 @@ describe('CV analysis provider service', () => {
       provider: 'ollama',
       services: {
         ollama: { analyze: async (text) => ({ provider: 'ollama', text }) },
-        claude: { analyze: async () => { throw new Error('must not run') } },
+        claude: {
+          analyze: async () => {
+            throw new Error('must not run')
+          },
+        },
       },
     })
     assert.deepEqual(await service.analyze('CV'), { provider: 'ollama', text: 'CV' })
@@ -16,6 +20,9 @@ describe('CV analysis provider service', () => {
 
   it('rejects unsupported providers', async () => {
     const service = createCvAnalysisService({ provider: 'unknown' })
-    await assert.rejects(service.analyze('CV'), (error) => error.code === 'AI_PROVIDER_NOT_SUPPORTED')
+    await assert.rejects(
+      service.analyze('CV'),
+      (error) => error.code === 'AI_PROVIDER_NOT_SUPPORTED',
+    )
   })
 })

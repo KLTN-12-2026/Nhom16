@@ -26,7 +26,17 @@ describe('job expiration cron', () => {
       isHidden: true,
       closedAt: now,
     })
-    assert.deepEqual(updateOptions.where.status[Object.getOwnPropertySymbols(updateOptions.where.status)[0]], ['ACTIVE', 'HIDDEN'])
-    assert.equal(updateOptions.where.deadline[Object.getOwnPropertySymbols(updateOptions.where.deadline)[0]], '2026-11-09')
+    assert.deepEqual(
+      updateOptions.where.status[
+        Object.getOwnPropertySymbols(updateOptions.where.status)[0]
+      ],
+      ['ACTIVE', 'HIDDEN'],
+    )
+    assert.equal(
+      updateOptions.where.deadline[
+        Object.getOwnPropertySymbols(updateOptions.where.deadline)[0]
+      ],
+      '2026-11-09',
+    )
   })
 })

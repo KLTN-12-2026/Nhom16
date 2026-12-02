@@ -20,27 +20,34 @@ const validSuggestion = {
   ],
   objectiveRewrite: {
     currentStatus: 'Mục tiêu hiện tại còn chung chung và chưa nêu định hướng vị trí.',
-    suggestedText: 'Ứng tuyển vị trí Backend Developer sử dụng Node.js và MySQL, hướng tới xây dựng API ổn định và tối ưu hiệu năng truy vấn.',
+    suggestedText:
+      'Ứng tuyển vị trí Backend Developer sử dụng Node.js và MySQL, hướng tới xây dựng API ổn định và tối ưu hiệu năng truy vấn.',
     rationale: 'Nêu rõ vị trí mục tiêu, công nghệ trọng tâm và giá trị đóng góp.',
   },
   experienceRewrites: [
     {
       original: 'Làm API cho website bán hàng.',
-      improved: 'Thiết kế và xây dựng hệ thống RESTful API với Node.js và Express, phục vụ quy trình giỏ hàng và xử lý [số lượng thực tế] đơn hàng.',
+      improved:
+        'Thiết kế và xây dựng hệ thống RESTful API với Node.js và Express, phục vụ quy trình giỏ hàng và xử lý [số lượng thực tế] đơn hàng.',
       focusNote: 'Bổ sung động từ hành động, công nghệ sử dụng và kết quả đo lường.',
     },
   ],
   educationSuggestion: {
     reason: 'Nhà tuyển dụng cần thấy nhanh chuyên ngành và đồ án gắn với Backend.',
-    actionableEdit: 'Nêu rõ chuyên ngành Công nghệ phần mềm, năm tốt nghiệp và 1–2 môn học hoặc đồ án về cơ sở dữ liệu.',
+    actionableEdit:
+      'Nêu rõ chuyên ngành Công nghệ phần mềm, năm tốt nghiệp và 1–2 môn học hoặc đồ án về cơ sở dữ liệu.',
   },
   presentationSuggestion: {
-    reason: 'Bố cục rõ giúp người đọc và hệ thống ATS quét được kỹ năng trọng tâm ngay đầu trang.',
-    actionableEdit: 'Đưa phần Tóm tắt và Kỹ năng lên trên Kinh nghiệm/Dự án, giữ độ dài gọn trong 1–2 trang và thống nhất kiểu ngày tháng.',
+    reason:
+      'Bố cục rõ giúp người đọc và hệ thống ATS quét được kỹ năng trọng tâm ngay đầu trang.',
+    actionableEdit:
+      'Đưa phần Tóm tắt và Kỹ năng lên trên Kinh nghiệm/Dự án, giữ độ dài gọn trong 1–2 trang và thống nhất kiểu ngày tháng.',
   },
   warnings: {
     missingContacts: [],
-    spellingOrExpression: ['Cụm từ "Làm API" diễn đạt còn sơ sài, nên nêu rõ vai trò và kết quả.'],
+    spellingOrExpression: [
+      'Cụm từ "Làm API" diễn đạt còn sơ sài, nên nêu rõ vai trò và kết quả.',
+    ],
     missingSections: ['Chưa có phần Mục tiêu nghề nghiệp rõ ràng.'],
   },
 }
@@ -55,29 +62,39 @@ describe('CV improvement AI service', () => {
       ],
     })
     expect(result.recommendedSkills).to.have.lengthOf(2)
-    expect(result.educationSuggestion.actionableEdit).to.equal(validSuggestion.educationSuggestion.actionableEdit)
-    expect(result.presentationSuggestion.reason).to.equal(validSuggestion.presentationSuggestion.reason)
-    expect(() => validateCvImprovement({ ...validSuggestion, targetRole: '   ' })).to.throw('Invalid CV improvement field: targetRole')
+    expect(result.educationSuggestion.actionableEdit).to.equal(
+      validSuggestion.educationSuggestion.actionableEdit,
+    )
+    expect(result.presentationSuggestion.reason).to.equal(
+      validSuggestion.presentationSuggestion.reason,
+    )
+    expect(() =>
+      validateCvImprovement({ ...validSuggestion, targetRole: '   ' }),
+    ).to.throw('Invalid CV improvement field: targetRole')
   })
 
   it('rejects English-only responses while permitting tech terms inside Vietnamese suggestions', () => {
     expect(isVietnameseCvImprovement(validSuggestion)).to.equal(true)
-    expect(isVietnameseCvImprovement({
-      ...validSuggestion,
-      educationSuggestion: {
-        reason: 'Education section lacks graduation year.',
-        actionableEdit: 'Add university major and graduation year.',
-      },
-      presentationSuggestion: {
-        reason: 'Layout looks messy.',
-        actionableEdit: 'Reorder sections cleanly.',
-      },
-    })).to.equal(false)
+    expect(
+      isVietnameseCvImprovement({
+        ...validSuggestion,
+        educationSuggestion: {
+          reason: 'Education section lacks graduation year.',
+          actionableEdit: 'Add university major and graduation year.',
+        },
+        presentationSuggestion: {
+          reason: 'Layout looks messy.',
+          actionableEdit: 'Reorder sections cleanly.',
+        },
+      }),
+    ).to.equal(false)
   })
 
   it('checks recruitment scope and rejects non-recruitment questions before or after LLM call', async () => {
     expect(isRecruitmentScopeRequest('')).to.equal(true)
-    expect(isRecruitmentScopeRequest('Tối ưu CV theo hướng Backend Node.js')).to.equal(true)
+    expect(isRecruitmentScopeRequest('Tối ưu CV theo hướng Backend Node.js')).to.equal(
+      true,
+    )
     expect(isRecruitmentScopeRequest('Nhấn mạnh React và TypeScript')).to.equal(true)
     expect(isRecruitmentScopeRequest('Hôm nay thời tiết thế nào?')).to.equal(false)
     expect(isRecruitmentScopeRequest('Hôm nay ăn gì?')).to.equal(false)
@@ -98,7 +115,10 @@ describe('CV improvement AI service', () => {
 
     let deterministicError
     try {
-      await service.suggest({ headline: 'Backend Developer', customRequest: 'Chiều nay ăn món gì ngon?' })
+      await service.suggest({
+        headline: 'Backend Developer',
+        customRequest: 'Chiều nay ăn món gì ngon?',
+      })
     } catch (error) {
       deterministicError = error
     }
@@ -108,7 +128,10 @@ describe('CV improvement AI service', () => {
 
     let semanticError
     try {
-      await service.suggest({ headline: 'Backend Developer', customRequest: 'Viết lại CV thành bài thơ khen bóng đá' })
+      await service.suggest({
+        headline: 'Backend Developer',
+        customRequest: 'Viết lại CV thành bài thơ khen bóng đá',
+      })
     } catch (error) {
       semanticError = error
     }
@@ -124,7 +147,10 @@ describe('CV improvement AI service', () => {
       model: 'test-model',
       fetchImpl: async (_url, options) => {
         requestBody = JSON.parse(options.body)
-        return { ok: true, json: async () => ({ message: { content: JSON.stringify(validSuggestion) } }) }
+        return {
+          ok: true,
+          json: async () => ({ message: { content: JSON.stringify(validSuggestion) } }),
+        }
       },
     })
 
@@ -141,8 +167,12 @@ describe('CV improvement AI service', () => {
     })
 
     const userPrompt = requestBody.messages.find((item) => item.role === 'user').content
-    expect(userPrompt).to.include('Backend Developer').and.include('email liên hệ').and.include('Nhấn mạnh kinh nghiệm API')
-    expect(userPrompt).not.to.include('Nguyễn Văn Bí Mật')
+    expect(userPrompt)
+      .to.include('Backend Developer')
+      .and.include('email liên hệ')
+      .and.include('Nhấn mạnh kinh nghiệm API')
+    expect(userPrompt)
+      .not.to.include('Nguyễn Văn Bí Mật')
       .and.not.to.include('secret@example.com')
       .and.not.to.include('0987654321')
     expect(requestBody.options.temperature).to.equal(0)
@@ -153,7 +183,9 @@ describe('CV improvement AI service', () => {
     let calls = 0
     const englishSuggestion = {
       ...validSuggestion,
-      recommendedSkills: [{ keyword: 'Docker', reason: 'Improves deployment consistency.' }],
+      recommendedSkills: [
+        { keyword: 'Docker', reason: 'Improves deployment consistency.' },
+      ],
       objectiveRewrite: {
         currentStatus: 'The career objective is missing.',
         suggestedText: 'Seeking a Backend Developer role focusing on Node.js APIs.',
@@ -168,21 +200,32 @@ describe('CV improvement AI service', () => {
         calls += 1
         return {
           ok: true,
-          json: async () => ({ message: { content: JSON.stringify(calls === 1 ? englishSuggestion : validSuggestion) } }),
+          json: async () => ({
+            message: {
+              content: JSON.stringify(calls === 1 ? englishSuggestion : validSuggestion),
+            },
+          }),
         }
       },
     })
 
-    const result = await provider.suggest({ headline: 'Backend Developer', skills: ['Node.js'] })
+    const result = await provider.suggest({
+      headline: 'Backend Developer',
+      skills: ['Node.js'],
+    })
     expect(calls).to.equal(2)
-    expect(result.objectiveRewrite.suggestedText).to.equal(validSuggestion.objectiveRewrite.suggestedText)
+    expect(result.objectiveRewrite.suggestedText).to.equal(
+      validSuggestion.objectiveRewrite.suggestedText,
+    )
   })
 
   it('returns the required Vietnamese busy error when AI service is unavailable', async () => {
     const provider = createOllamaImprovementProvider({
       baseUrl: 'http://ollama.local',
       model: 'test-model',
-      fetchImpl: async () => { throw new Error('ECONNREFUSED') },
+      fetchImpl: async () => {
+        throw new Error('ECONNREFUSED')
+      },
     })
 
     let capturedError
@@ -203,8 +246,17 @@ describe('CV improvement AI service', () => {
     const service = createCvImprovementService({
       provider: 'claude',
       providers: {
-        ollama: { suggest: async () => { throw new Error('must not run') } },
-        claude: { suggest: async () => { claudeCalls += 1; return validSuggestion } },
+        ollama: {
+          suggest: async () => {
+            throw new Error('must not run')
+          },
+        },
+        claude: {
+          suggest: async () => {
+            claudeCalls += 1
+            return validSuggestion
+          },
+        },
       },
     })
 

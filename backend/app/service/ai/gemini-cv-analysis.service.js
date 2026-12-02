@@ -22,7 +22,12 @@ const createGeminiCvAnalysisService = ({
 } = {}) => ({
   async analyze(cvText) {
     const content = String(cvText || '').trim()
-    if (!content) throw new ApiError(422, 'CV không có nội dung văn bản để AI phân tích.', 'CV_TEXT_EMPTY')
+    if (!content)
+      throw new ApiError(
+        422,
+        'CV không có nội dung văn bản để AI phân tích.',
+        'CV_TEXT_EMPTY',
+      )
     const raw = await requestGeminiStructuredJson({
       apiKey,
       model,
@@ -33,15 +38,25 @@ const createGeminiCvAnalysisService = ({
       fetchImpl,
       messages: [
         { role: 'system', content: systemPrompt },
-        { role: 'user', content: `<cv_content>\n${content.slice(0, maxCharacters)}\n</cv_content>` },
+        {
+          role: 'user',
+          content: `<cv_content>\n${content.slice(0, maxCharacters)}\n</cv_content>`,
+        },
       ],
-      unavailableError: { message: 'AI chưa thể phân tích CV. Vui lòng thử lại sau.', code: 'CV_AI_ANALYSIS_FAILED' },
+      unavailableError: {
+        message: 'AI chưa thể phân tích CV. Vui lòng thử lại sau.',
+        code: 'CV_AI_ANALYSIS_FAILED',
+      },
     })
     try {
       return validateCvAnalysis(JSON.parse(raw))
     } catch (error) {
       if (error instanceof ApiError) throw error
-      throw new ApiError(503, 'AI chưa thể phân tích CV. Vui lòng thử lại sau.', 'CV_AI_ANALYSIS_FAILED')
+      throw new ApiError(
+        503,
+        'AI chưa thể phân tích CV. Vui lòng thử lại sau.',
+        'CV_AI_ANALYSIS_FAILED',
+      )
     }
   },
 })

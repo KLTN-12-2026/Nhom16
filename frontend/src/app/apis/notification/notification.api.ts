@@ -17,5 +17,7 @@ export interface NotificationListData {
 }
 
 export const listNotificationsApi = () => fetchApi<NotificationListData>('/notifications')
-export const markNotificationReadApi = (id: number) => fetchApi<NotificationData>(`/notifications/${id}/read`, { method: 'PATCH' })
-export const markAllNotificationsReadApi = () => fetchApi<NotificationListData>('/notifications/read-all', { method: 'PATCH' })
+export const markNotificationReadApi = (id: number) =>
+  fetchApi<NotificationData>(`/notifications/${id}/read`, { method: 'PATCH' })
+export const markAllNotificationsReadApi = () =>
+  fetchApi<NotificationListData>('/notifications/read-all', { method: 'PATCH' })

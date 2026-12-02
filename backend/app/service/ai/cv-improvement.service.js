@@ -9,7 +9,12 @@ const {
   isVietnameseCvImprovement,
   validateCvImprovement,
 } = require('./cv-improvement-schema.service')
-const { executeWithVietnameseRetry, requestClaudeStructuredJson, requestGeminiStructuredJson, requestOllamaStructuredJson } = require('./structured-ai-client.service')
+const {
+  executeWithVietnameseRetry,
+  requestClaudeStructuredJson,
+  requestGeminiStructuredJson,
+  requestOllamaStructuredJson,
+} = require('./structured-ai-client.service')
 
 const UNAVAILABLE_ERROR = {
   message: 'Hệ thống AI đang bận, vui lòng thử lại sau.',
@@ -39,17 +44,25 @@ const translationPrompt = `Bạn là dịch vụ chuẩn hóa ngôn ngữ cho g�
 Chỉ chuyển toàn bộ câu nhận xét, lý do, hướng chỉnh sửa, gợi ý viết lại và cảnh báo sang tiếng Việt tự nhiên có dấu.
 Giữ nguyên cấu trúc JSON, tên công nghệ và thuật ngữ chuyên ngành cần thiết. Không thêm nội dung ngoài JSON.`
 
-const normalizeInput = (cvData) => JSON.stringify({
-  headline: cvData.headline || null,
-  education: Array.isArray(cvData.education) ? cvData.education : [],
-  experience: Array.isArray(cvData.experience) ? cvData.experience : [],
-  skills: Array.isArray(cvData.skills) ? cvData.skills : [],
-  certificates: Array.isArray(cvData.certificates) ? cvData.certificates : [],
-  projects: Array.isArray(cvData.projects) ? cvData.projects : [],
-  qualityLimitations: Array.isArray(cvData.qualityLimitations) ? cvData.qualityLimitations : [],
-  missingContactFields: Array.isArray(cvData.missingContactFields) ? cvData.missingContactFields : [],
-  customRequest: typeof cvData.customRequest === 'string' && cvData.customRequest.trim() ? cvData.customRequest.trim() : null,
-})
+const normalizeInput = (cvData) =>
+  JSON.stringify({
+    headline: cvData.headline || null,
+    education: Array.isArray(cvData.education) ? cvData.education : [],
+    experience: Array.isArray(cvData.experience) ? cvData.experience : [],
+    skills: Array.isArray(cvData.skills) ? cvData.skills : [],
+    certificates: Array.isArray(cvData.certificates) ? cvData.certificates : [],
+    projects: Array.isArray(cvData.projects) ? cvData.projects : [],
+    qualityLimitations: Array.isArray(cvData.qualityLimitations)
+      ? cvData.qualityLimitations
+      : [],
+    missingContactFields: Array.isArray(cvData.missingContactFields)
+      ? cvData.missingContactFields
+      : [],
+    customRequest:
+      typeof cvData.customRequest === 'string' && cvData.customRequest.trim()
+        ? cvData.customRequest.trim()
+        : null,
+  })
 
 const buildInitialUserMessage = (cvData) => ({
   role: 'user',
@@ -58,7 +71,10 @@ const buildInitialUserMessage = (cvData) => ({
 
 const buildTranslationMessages = (rawContent) => [
   { role: 'system', content: translationPrompt },
-  { role: 'user', content: `<suggestions>\n${rawContent}\n</suggestions>\nHãy chuyển toàn bộ phần mô tả, gợi ý và cảnh báo sang tiếng Việt có dấu.` },
+  {
+    role: 'user',
+    content: `<suggestions>\n${rawContent}\n</suggestions>\nHãy chuyển toàn bộ phần mô tả, gợi ý và cảnh báo sang tiếng Việt có dấu.`,
+  },
 ]
 
 const ensureInScopeResult = (result) => {
@@ -80,15 +96,16 @@ const createOllamaImprovementProvider = ({
         { role: 'system', content: systemPrompt },
         buildInitialUserMessage(cvData),
       ],
-      runModel: (messages) => requestOllamaStructuredJson({
-        baseUrl,
-        model,
-        timeoutMs,
-        schema: cvImprovementSchema,
-        messages,
-        fetchImpl,
-        unavailableError: UNAVAILABLE_ERROR,
-      }),
+      runModel: (messages) =>
+        requestOllamaStructuredJson({
+          baseUrl,
+          model,
+          timeoutMs,
+          schema: cvImprovementSchema,
+          messages,
+          fetchImpl,
+          unavailableError: UNAVAILABLE_ERROR,
+        }),
       validate: validateCvImprovement,
       isVietnamese: isVietnameseCvImprovement,
       buildTranslationMessages,
@@ -111,17 +128,18 @@ const createGeminiImprovementProvider = ({
         { role: 'system', content: systemPrompt },
         buildInitialUserMessage(cvData),
       ],
-      runModel: (messages) => requestGeminiStructuredJson({
-        apiKey,
-        model,
-        baseUrl,
-        timeoutMs,
-        numPredict: 2600,
-        schema: cvImprovementSchema,
-        messages,
-        fetchImpl,
-        unavailableError: UNAVAILABLE_ERROR,
-      }),
+      runModel: (messages) =>
+        requestGeminiStructuredJson({
+          apiKey,
+          model,
+          baseUrl,
+          timeoutMs,
+          numPredict: 2600,
+          schema: cvImprovementSchema,
+          messages,
+          fetchImpl,
+          unavailableError: UNAVAILABLE_ERROR,
+        }),
       validate: validateCvImprovement,
       isVietnamese: isVietnameseCvImprovement,
       buildTranslationMessages,
@@ -139,15 +157,16 @@ const createClaudeImprovementProvider = ({
   async suggest(cvData) {
     const result = await executeWithVietnameseRetry({
       initialMessages: [buildInitialUserMessage(cvData)],
-      runModel: (messages) => requestClaudeStructuredJson({
-        client,
-        model,
-        maxTokens: 2600,
-        systemPrompt,
-        messages,
-        schema: cvImprovementSchema,
-        unavailableError: UNAVAILABLE_ERROR,
-      }),
+      runModel: (messages) =>
+        requestClaudeStructuredJson({
+          client,
+          model,
+          maxTokens: 2600,
+          systemPrompt,
+          messages,
+          schema: cvImprovementSchema,
+          unavailableError: UNAVAILABLE_ERROR,
+        }),
       validate: validateCvImprovement,
       isVietnamese: isVietnameseCvImprovement,
       buildTranslationMessages: (rawContent) => [
@@ -162,7 +181,10 @@ const createClaudeImprovementProvider = ({
   },
 })
 
-const createCvImprovementService = ({ provider = env.ai.provider, providers = {} } = {}) => {
+const createCvImprovementService = ({
+  provider = env.ai.provider,
+  providers = {},
+} = {}) => {
   const availableProviders = {
     ollama: providers.ollama || createOllamaImprovementProvider(),
     claude: providers.claude || createClaudeImprovementProvider(),
@@ -175,7 +197,11 @@ const createCvImprovementService = ({ provider = env.ai.provider, providers = {}
       }
       const selected = availableProviders[provider]
       if (!selected) {
-        throw new ApiError(500, `AI provider không được hỗ trợ: ${provider}`, 'AI_PROVIDER_NOT_SUPPORTED')
+        throw new ApiError(
+          500,
+          `AI provider không được hỗ trợ: ${provider}`,
+          'AI_PROVIDER_NOT_SUPPORTED',
+        )
       }
       return ensureInScopeResult(await selected.suggest(cvData))
     },

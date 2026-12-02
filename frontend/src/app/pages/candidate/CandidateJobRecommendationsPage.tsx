@@ -9,7 +9,8 @@ import { applyToJobApi, toggleFavoriteJobApi } from '../../apis/recruitment'
 import { ROUTE } from '../../constants/route.constant'
 import '../../../styles/recruitment-ai.scss'
 
-const daysUntil = (deadline: string) => Math.ceil((new Date(deadline).getTime() - Date.now()) / 86400000)
+const daysUntil = (deadline: string) =>
+  Math.ceil((new Date(deadline).getTime() - Date.now()) / 86400000)
 
 const tierLabel = (tier: JobRecommendationItem['matchTier']) => {
   if (tier === 'high') return 'Phù hợp cao'
@@ -25,7 +26,10 @@ export default function CandidateJobRecommendationsPage() {
   const [hideApplied, setHideApplied] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
+  const [feedback, setFeedback] = useState<{
+    type: 'success' | 'error'
+    message: string
+  } | null>(null)
   const [savingJobId, setSavingJobId] = useState<number | null>(null)
   const [applyingJobId, setApplyingJobId] = useState<number | null>(null)
   const [applyCvId, setApplyCvId] = useState<number>(0)
@@ -36,14 +40,18 @@ export default function CandidateJobRecommendationsPage() {
     setLoading(true)
     setError(null)
     try {
-      const { data: response } = await getCandidateJobRecommendationsApi({ cvId: cvIdToLoad })
+      const { data: response } = await getCandidateJobRecommendationsApi({
+        cvId: cvIdToLoad,
+      })
       setData(response)
       if (response.selectedCv) {
         setSelectedCvId(response.selectedCv.id)
         setApplyCvId(response.selectedCv.id)
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải danh sách gợi ý việc làm.')
+      setError(
+        err instanceof Error ? err.message : 'Không thể tải danh sách gợi ý việc làm.',
+      )
     } finally {
       setLoading(false)
     }
@@ -66,7 +74,9 @@ export default function CandidateJobRecommendationsPage() {
           item.job.location,
           ...(item.job.tags || []),
           ...item.matchedSkills,
-        ].join(' ').toLocaleLowerCase('vi-VN')
+        ]
+          .join(' ')
+          .toLocaleLowerCase('vi-VN')
         if (!haystack.includes(keyword)) return false
       }
       return true
@@ -87,9 +97,9 @@ export default function CandidateJobRecommendationsPage() {
         if (!prev) return prev
         return {
           ...prev,
-          recommendations: prev.recommendations.map((rec) => (
-            rec.job.id === item.job.id ? { ...rec, isSaved: res.favorite } : rec
-          )),
+          recommendations: prev.recommendations.map((rec) =>
+            rec.job.id === item.job.id ? { ...rec, isSaved: res.favorite } : rec,
+          ),
         }
       })
       setFeedback({
@@ -101,7 +111,10 @@ export default function CandidateJobRecommendationsPage() {
     } catch (err) {
       setFeedback({
         type: 'error',
-        message: err instanceof Error ? err.message : 'Không thể cập nhật trạng thái lưu việc làm.',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Không thể cập nhật trạng thái lưu việc làm.',
       })
     } finally {
       setSavingJobId(null)
@@ -119,16 +132,24 @@ export default function CandidateJobRecommendationsPage() {
     setSubmittingApply(true)
     setFeedback(null)
     try {
-      const { data: application } = await applyToJobApi(item.job.id, applyCvId, coverLetter.trim() || undefined)
+      const { data: application } = await applyToJobApi(
+        item.job.id,
+        applyCvId,
+        coverLetter.trim() || undefined,
+      )
       setData((prev) => {
         if (!prev) return prev
         return {
           ...prev,
-          recommendations: prev.recommendations.map((rec) => (
+          recommendations: prev.recommendations.map((rec) =>
             rec.job.id === item.job.id
-              ? { ...rec, hasApplied: true, applicationStatus: application.status || 'RECEIVED' }
-              : rec
-          )),
+              ? {
+                  ...rec,
+                  hasApplied: true,
+                  applicationStatus: application.status || 'RECEIVED',
+                }
+              : rec,
+          ),
         }
       })
       setApplyingJobId(null)
@@ -140,7 +161,10 @@ export default function CandidateJobRecommendationsPage() {
     } catch (err) {
       setFeedback({
         type: 'error',
-        message: err instanceof Error ? err.message : 'Ứng tuyển không thành công, vui lòng thử lại.',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Ứng tuyển không thành công, vui lòng thử lại.',
       })
     } finally {
       setSubmittingApply(false)
@@ -160,14 +184,18 @@ export default function CandidateJobRecommendationsPage() {
             </span>
             <h1>Việc làm phù hợp với CV của bạn</h1>
             <p>
-              Xếp hạng các tin tuyển dụng đang mở dựa hoàn toàn trên dữ liệu CV đã phân tích và yêu cầu JD trong hệ thống. Tự động loại bỏ tin đã đóng hoặc hết hạn.
+              Xếp hạng các tin tuyển dụng đang mở dựa hoàn toàn trên dữ liệu CV đã phân
+              tích và yêu cầu JD trong hệ thống. Tự động loại bỏ tin đã đóng hoặc hết hạn.
             </p>
           </div>
           <div className="ai-studio__trust">
             <i className="bi bi-shield-check" />
             <div>
               <strong>Dữ liệu nội bộ & tự động cập nhật</strong>
-              <span>Điểm số và tiêu chí tự động làm mới khi CV, JD hoặc trạng thái tin thay đổi.</span>
+              <span>
+                Điểm số và tiêu chí tự động làm mới khi CV, JD hoặc trạng thái tin thay
+                đổi.
+              </span>
             </div>
           </div>
         </header>
@@ -198,19 +226,32 @@ export default function CandidateJobRecommendationsPage() {
             <i className="bi bi-file-earmark-person-fill" />
             <div>
               <small>CV đang dùng để xếp hạng</small>
-              <strong>{selectedCv ? `${selectedCv.displayName} (v${selectedCv.analysisVersion})` : 'Chưa có CV'}</strong>
+              <strong>
+                {selectedCv
+                  ? `${selectedCv.displayName} (v${selectedCv.analysisVersion})`
+                  : 'Chưa có CV'}
+              </strong>
             </div>
           </article>
         </section>
 
         {feedback && (
-          <div className={`ai-feedback ${feedback.type === 'error' ? 'ai-feedback--error' : 'ai-feedback--success'}`} role="status">
-            <i className={`bi ${feedback.type === 'error' ? 'bi-exclamation-octagon-fill' : 'bi-check-circle-fill'}`} />
+          <div
+            className={`ai-feedback ${feedback.type === 'error' ? 'ai-feedback--error' : 'ai-feedback--success'}`}
+            role="status"
+          >
+            <i
+              className={`bi ${feedback.type === 'error' ? 'bi-exclamation-octagon-fill' : 'bi-check-circle-fill'}`}
+            />
             <div>
-              <strong>{feedback.type === 'error' ? 'Thông báo lỗi' : 'Cập nhật thành công'}</strong>
+              <strong>
+                {feedback.type === 'error' ? 'Thông báo lỗi' : 'Cập nhật thành công'}
+              </strong>
               <span>{feedback.message}</span>
             </div>
-            <button type="button" onClick={() => setFeedback(null)}>Đóng</button>
+            <button type="button" onClick={() => setFeedback(null)}>
+              Đóng
+            </button>
           </div>
         )}
 
@@ -221,21 +262,27 @@ export default function CandidateJobRecommendationsPage() {
               <strong>Không thể tải gợi ý việc làm</strong>
               <span>{error}</span>
             </div>
-            <button type="button" onClick={() => void loadRecommendations(selectedCvId)}>Thử lại</button>
+            <button type="button" onClick={() => void loadRecommendations(selectedCvId)}>
+              Thử lại
+            </button>
           </div>
         )}
 
         {!loading && data?.emptyReason === 'CV_ANALYSIS_REQUIRED' && (
           <section className="ai-editor">
             <div className="ai-editor__empty">
-              <span><i className="bi bi-file-earmark-medical" /></span>
+              <span>
+                <i className="bi bi-file-earmark-medical" />
+              </span>
               <h2>Bạn cần ít nhất một CV đã được phân tích</h2>
               <p>
-                Hệ thống cần trích xuất kỹ năng, học vấn và kinh nghiệm từ CV của bạn để tính điểm và xếp hạng việc làm phù hợp.
+                Hệ thống cần trích xuất kỹ năng, học vấn và kinh nghiệm từ CV của bạn để
+                tính điểm và xếp hạng việc làm phù hợp.
               </p>
               <div className="mt-3 d-flex gap-2 justify-content-center">
                 <Link className="btn btn-success px-4" to={ROUTE.CANDIDATE_CVS}>
-                  <i className="bi bi-upload me-2" />Quản lý & Phân tích CV ngay
+                  <i className="bi bi-upload me-2" />
+                  Quản lý & Phân tích CV ngay
                 </Link>
               </div>
             </div>
@@ -246,7 +293,10 @@ export default function CandidateJobRecommendationsPage() {
           <>
             <section className="ai-rec-toolbar" aria-label="Bộ lọc gợi ý việc làm">
               <label>
-                <span><i className="bi bi-file-earmark-check" />Chọn CV đối chiếu</span>
+                <span>
+                  <i className="bi bi-file-earmark-check" />
+                  Chọn CV đối chiếu
+                </span>
                 <select
                   aria-label="Chọn CV đối chiếu"
                   value={selectedCvId || ''}
@@ -255,14 +305,18 @@ export default function CandidateJobRecommendationsPage() {
                 >
                   {analyzedCvs.map((cv) => (
                     <option key={cv.id} value={cv.id}>
-                      {cv.displayName} {cv.isDefault ? '(Mặc định)' : ''} — v{cv.analysisVersion}
+                      {cv.displayName} {cv.isDefault ? '(Mặc định)' : ''} — v
+                      {cv.analysisVersion}
                     </option>
                   ))}
                 </select>
               </label>
 
               <label>
-                <span><i className="bi bi-search" />Tìm theo vị trí, công ty, kỹ năng</span>
+                <span>
+                  <i className="bi bi-search" />
+                  Tìm theo vị trí, công ty, kỹ năng
+                </span>
                 <input
                   type="search"
                   placeholder="VD: React, Node.js, Backend..."
@@ -272,7 +326,10 @@ export default function CandidateJobRecommendationsPage() {
               </label>
 
               <label>
-                <span><i className="bi bi-sliders" />Ngưỡng điểm phù hợp</span>
+                <span>
+                  <i className="bi bi-sliders" />
+                  Ngưỡng điểm phù hợp
+                </span>
                 <select
                   aria-label="Ngưỡng điểm phù hợp"
                   value={minScore}
@@ -327,23 +384,39 @@ export default function CandidateJobRecommendationsPage() {
                     <i className="bi bi-magic" />
                   </div>
                   <div>
-                    <strong>Đang tính điểm phù hợp và xếp hạng các việc làm đang mở...</strong>
-                    <p>Hệ thống đang đối chiếu kỹ năng và yêu cầu từ CV của bạn với các tin tuyển dụng còn hạn.</p>
-                    <span className="ai-progress__bar"><i /></span>
+                    <strong>
+                      Đang tính điểm phù hợp và xếp hạng các việc làm đang mở...
+                    </strong>
+                    <p>
+                      Hệ thống đang đối chiếu kỹ năng và yêu cầu từ CV của bạn với các tin
+                      tuyển dụng còn hạn.
+                    </p>
+                    <span className="ai-progress__bar">
+                      <i />
+                    </span>
                   </div>
                 </div>
               </section>
             ) : filteredItems.length === 0 ? (
               <section className="ai-editor">
                 <div className="ai-editor__empty">
-                  <span><i className="bi bi-search-heart" /></span>
+                  <span>
+                    <i className="bi bi-search-heart" />
+                  </span>
                   <h2>Không tìm thấy việc làm khớp bộ lọc hiện tại</h2>
-                  <p>Hãy thử giảm ngưỡng điểm lọc, xóa từ khóa tìm kiếm hoặc chọn một CV khác.</p>
+                  <p>
+                    Hãy thử giảm ngưỡng điểm lọc, xóa từ khóa tìm kiếm hoặc chọn một CV
+                    khác.
+                  </p>
                   {(search || minScore > 0 || hideApplied) && (
                     <button
                       type="button"
                       className="btn btn-outline-success mt-3"
-                      onClick={() => { setSearch(''); setMinScore(0); setHideApplied(false) }}
+                      onClick={() => {
+                        setSearch('')
+                        setMinScore(0)
+                        setHideApplied(false)
+                      }}
                     >
                       Đặt lại bộ lọc
                     </button>
@@ -366,8 +439,12 @@ export default function CandidateJobRecommendationsPage() {
                               {tierLabel(item.matchTier)}
                             </span>
                             <span className="ai-rec-source">
-                              <i className={`bi ${item.scoreSource === 'ai_verified' ? 'bi-patch-check-fill' : 'bi-diagram-3-fill'}`} />
-                              {item.scoreSource === 'ai_verified' ? 'AI đã đối chiếu sâu' : 'Đối chiếu tiêu chí JD'}
+                              <i
+                                className={`bi ${item.scoreSource === 'ai_verified' ? 'bi-patch-check-fill' : 'bi-diagram-3-fill'}`}
+                              />
+                              {item.scoreSource === 'ai_verified'
+                                ? 'AI đã đối chiếu sâu'
+                                : 'Đối chiếu tiêu chí JD'}
                             </span>
                             {item.hasApplied && (
                               <span className="ai-pill is-completed">
@@ -377,18 +454,34 @@ export default function CandidateJobRecommendationsPage() {
                           </div>
 
                           <h2 className="ai-rec-title">
-                            <Link to={`/candidate/jobs/${item.job.id}`}>{item.job.title}</Link>
+                            <Link to={`/candidate/jobs/${item.job.id}`}>
+                              {item.job.title}
+                            </Link>
                           </h2>
                           <p className="ai-rec-company">{item.job.company}</p>
 
                           <div className="ai-rec-meta">
-                            <span><i className="bi bi-cash-stack" />{item.job.salary}</span>
-                            <span><i className="bi bi-geo-alt" />{item.job.location}</span>
-                            <span><i className="bi bi-briefcase" />{item.job.experienceLabel}</span>
-                            <span><i className="bi bi-laptop" />{item.job.workModeLabel}</span>
+                            <span>
+                              <i className="bi bi-cash-stack" />
+                              {item.job.salary}
+                            </span>
+                            <span>
+                              <i className="bi bi-geo-alt" />
+                              {item.job.location}
+                            </span>
+                            <span>
+                              <i className="bi bi-briefcase" />
+                              {item.job.experienceLabel}
+                            </span>
+                            <span>
+                              <i className="bi bi-laptop" />
+                              {item.job.workModeLabel}
+                            </span>
                             <span>
                               <i className="bi bi-clock" />
-                              {days === 0 ? 'Hết hạn hôm nay' : `Còn ${days} ngày (${new Date(item.job.deadline).toLocaleDateString('vi-VN')})`}
+                              {days === 0
+                                ? 'Hết hạn hôm nay'
+                                : `Còn ${days} ngày (${new Date(item.job.deadline).toLocaleDateString('vi-VN')})`}
                             </span>
                           </div>
                         </div>
@@ -396,7 +489,9 @@ export default function CandidateJobRecommendationsPage() {
                         <div className="ai-score-card">
                           <div
                             className="ai-score-card__ring"
-                            style={{ '--match-score': `${item.matchScore}%` } as CSSProperties}
+                            style={
+                              { '--match-score': `${item.matchScore}%` } as CSSProperties
+                            }
                           >
                             <strong>{item.matchScore}%</strong>
                             <small>phù hợp</small>
@@ -405,7 +500,8 @@ export default function CandidateJobRecommendationsPage() {
                             <span>ĐIỂM GỢI Ý</span>
                             <strong>{tierLabel(item.matchTier)}</strong>
                             <small>
-                              Khớp <b>{item.matchedSkills.length}</b> kỹ năng · Thiếu <b>{item.missingRequirements.length}</b> yêu cầu
+                              Khớp <b>{item.matchedSkills.length}</b> kỹ năng · Thiếu{' '}
+                              <b>{item.missingRequirements.length}</b> yêu cầu
                             </small>
                           </div>
                         </div>
@@ -414,30 +510,46 @@ export default function CandidateJobRecommendationsPage() {
                       <div className="ai-rec-card__body">
                         <div className="ai-rec-panel is-matched">
                           <header>
-                            <strong><i className="bi bi-check2-circle" />Kỹ năng & điểm phù hợp</strong>
+                            <strong>
+                              <i className="bi bi-check2-circle" />
+                              Kỹ năng & điểm phù hợp
+                            </strong>
                             <em>{item.matchedSkills.length}</em>
                           </header>
-                          {item.matchedSkills.length > 0 || item.partialMatches.length > 0 ? (
+                          {item.matchedSkills.length > 0 ||
+                          item.partialMatches.length > 0 ? (
                             <div className="ai-rec-chips">
                               {item.matchedSkills.map((skill) => (
-                                <span key={skill}><i className="bi bi-check-lg" />{skill}</span>
+                                <span key={skill}>
+                                  <i className="bi bi-check-lg" />
+                                  {skill}
+                                </span>
                               ))}
                               {item.partialMatches.map((partial) => (
-                                <span key={partial} className="is-partial" title="Khớp một phần">
-                                  <i className="bi bi-dash-circle" />{partial}
+                                <span
+                                  key={partial}
+                                  className="is-partial"
+                                  title="Khớp một phần"
+                                >
+                                  <i className="bi bi-dash-circle" />
+                                  {partial}
                                 </span>
                               ))}
                             </div>
                           ) : (
                             <p className="ai-rec-empty-note">
-                              Chưa ghi nhận kỹ năng trùng khớp trực tiếp trong CV hiện tại.
+                              Chưa ghi nhận kỹ năng trùng khớp trực tiếp trong CV hiện
+                              tại.
                             </p>
                           )}
                         </div>
 
                         <div className="ai-rec-panel is-missing">
                           <header>
-                            <strong><i className="bi bi-exclamation-circle" />Các yêu cầu còn thiếu</strong>
+                            <strong>
+                              <i className="bi bi-exclamation-circle" />
+                              Các yêu cầu còn thiếu
+                            </strong>
                             <em>{item.missingRequirements.length}</em>
                           </header>
                           {item.missingRequirements.length > 0 ? (
@@ -448,7 +560,8 @@ export default function CandidateJobRecommendationsPage() {
                             </ul>
                           ) : (
                             <p className="ai-rec-empty-note">
-                              CV của bạn đã bao phủ các kỹ năng và yêu cầu cốt lõi của công việc này.
+                              CV của bạn đã bao phủ các kỹ năng và yêu cầu cốt lõi của
+                              công việc này.
                             </p>
                           )}
                         </div>
@@ -462,7 +575,8 @@ export default function CandidateJobRecommendationsPage() {
                       <footer className="ai-rec-card__footer">
                         <div className="ai-rec-actions">
                           <Link to={`/candidate/jobs/${item.job.id}`}>
-                            <i className="bi bi-box-arrow-up-right" />Xem chi tiết
+                            <i className="bi bi-box-arrow-up-right" />
+                            Xem chi tiết
                           </Link>
 
                           <button
@@ -471,40 +585,59 @@ export default function CandidateJobRecommendationsPage() {
                             disabled={savingJobId === item.job.id}
                             onClick={() => void handleToggleSave(item)}
                           >
-                            <i className={`bi ${item.isSaved ? 'bi-heart-fill' : 'bi-heart'}`} />
+                            <i
+                              className={`bi ${item.isSaved ? 'bi-heart-fill' : 'bi-heart'}`}
+                            />
                             {item.isSaved ? 'Đã lưu' : 'Lưu việc làm'}
                           </button>
 
                           {item.hasApplied ? (
                             <button type="button" className="is-applied" disabled>
-                              <i className="bi bi-check2-all" />Đã ứng tuyển
+                              <i className="bi bi-check2-all" />
+                              Đã ứng tuyển
                             </button>
                           ) : (
                             <button
                               type="button"
                               className="is-primary"
-                              onClick={() => (isApplyingThis ? setApplyingJobId(null) : openApplyBox(item))}
+                              onClick={() =>
+                                isApplyingThis
+                                  ? setApplyingJobId(null)
+                                  : openApplyBox(item)
+                              }
                             >
-                              <i className="bi bi-send-check" />Ứng tuyển ngay
+                              <i className="bi bi-send-check" />
+                              Ứng tuyển ngay
                             </button>
                           )}
                         </div>
 
-                        <Link className="text-decoration-none small fw-semibold text-success" to="/candidate/ai/job-match">
-                          <i className="bi bi-stars me-1" />Đối chiếu AI chi tiết
+                        <Link
+                          className="text-decoration-none small fw-semibold text-success"
+                          to="/candidate/ai/job-match"
+                        >
+                          <i className="bi bi-stars me-1" />
+                          Đối chiếu AI chi tiết
                         </Link>
                       </footer>
 
                       {isApplyingThis && !item.hasApplied && (
                         <div className="ai-rec-apply-box">
-                          <h4><i className="bi bi-send me-2" />Ứng tuyển nhanh: {item.job.title}</h4>
+                          <h4>
+                            <i className="bi bi-send me-2" />
+                            Ứng tuyển nhanh: {item.job.title}
+                          </h4>
                           <div className="ai-rec-apply-grid">
                             <div>
-                              <label className="form-label small fw-bold mb-1">CV nộp ứng tuyển</label>
+                              <label className="form-label small fw-bold mb-1">
+                                CV nộp ứng tuyển
+                              </label>
                               <select
                                 aria-label="CV nộp ứng tuyển"
                                 value={applyCvId}
-                                onChange={(event) => setApplyCvId(Number(event.target.value))}
+                                onChange={(event) =>
+                                  setApplyCvId(Number(event.target.value))
+                                }
                               >
                                 {analyzedCvs.map((cv) => (
                                   <option key={cv.id} value={cv.id}>
@@ -514,7 +647,9 @@ export default function CandidateJobRecommendationsPage() {
                               </select>
                             </div>
                             <div>
-                              <label className="form-label small fw-bold mb-1">Thư giới thiệu ngắn (tùy chọn)</label>
+                              <label className="form-label small fw-bold mb-1">
+                                Thư giới thiệu ngắn (tùy chọn)
+                              </label>
                               <textarea
                                 placeholder="Giới thiệu ngắn gọn điểm mạnh hoặc kinh nghiệm phù hợp với vị trí này..."
                                 value={coverLetter}
@@ -536,7 +671,9 @@ export default function CandidateJobRecommendationsPage() {
                               disabled={submittingApply || !applyCvId}
                               onClick={() => void handleApplySubmit(item)}
                             >
-                              {submittingApply ? 'Đang gửi hồ sơ...' : 'Xác nhận ứng tuyển'}
+                              {submittingApply
+                                ? 'Đang gửi hồ sơ...'
+                                : 'Xác nhận ứng tuyển'}
                             </button>
                           </div>
                         </div>
@@ -552,4 +689,3 @@ export default function CandidateJobRecommendationsPage() {
     </main>
   )
 }
-

@@ -27,7 +27,12 @@ const initApplication = async () => {
   ])
   const queue = initQueue()
   const cron = await initCronTasks({ models })
-  const dependencies = buildControllerDependencies({ database, models, queue, redisClient })
+  const dependencies = buildControllerDependencies({
+    database,
+    models,
+    queue,
+    redisClient,
+  })
 
   const app = createApp()
   initApiController(app, dependencies)

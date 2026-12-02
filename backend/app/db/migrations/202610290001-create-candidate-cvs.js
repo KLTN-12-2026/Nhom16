@@ -17,8 +17,16 @@ module.exports = {
       mime_type: { type: Sequelize.STRING(150), allowNull: false },
       size_bytes: { type: Sequelize.BIGINT.UNSIGNED, allowNull: false },
       is_default: { type: Sequelize.BOOLEAN, allowNull: false, defaultValue: false },
-      created_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
-      updated_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
+      created_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
+      updated_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
     })
 
     await queryInterface.addIndex('candidate_cvs', ['user_id', 'created_at'], {

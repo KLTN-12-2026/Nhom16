@@ -25,14 +25,22 @@ describe('register validator', () => {
   it('rejects public administrator registration', async () => {
     await assert.rejects(
       validateRegisterPayload({ ...validPayload, role: ROLES.ADMIN }),
-      (error) => error.statusCode === 422 && error.details.role === 'Loại tài khoản không hợp lệ.',
+      (error) =>
+        error.statusCode === 422 && error.details.role === 'Loại tài khoản không hợp lệ.',
     )
   })
 
   it('returns field-level password errors', async () => {
     await assert.rejects(
-      validateRegisterPayload({ ...validPayload, password: 'weak', confirmPassword: 'different' }),
-      (error) => error.statusCode === 422 && Boolean(error.details.password) && error.details.confirmPassword === 'Mật khẩu xác nhận không khớp.',
+      validateRegisterPayload({
+        ...validPayload,
+        password: 'weak',
+        confirmPassword: 'different',
+      }),
+      (error) =>
+        error.statusCode === 422 &&
+        Boolean(error.details.password) &&
+        error.details.confirmPassword === 'Mật khẩu xác nhận không khớp.',
     )
   })
 })

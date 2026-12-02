@@ -28,4 +28,3 @@ describe('Sprint 2 PB14 - Job JD file handling', () => {
     expect(result).not.to.have.property('storedName')
   })
 })
-

@@ -15,7 +15,10 @@ const createAuthCookieHelper = ({ isProduction = false } = {}) => {
     },
     set(response, { accessToken, refreshToken }) {
       response.cookie(ACCESS_COOKIE, accessToken, { ...options, maxAge: 15 * 60 * 1000 })
-      response.cookie(REFRESH_COOKIE, refreshToken, { ...options, maxAge: 7 * 24 * 60 * 60 * 1000 })
+      response.cookie(REFRESH_COOKIE, refreshToken, {
+        ...options,
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+      })
     },
   }
 }

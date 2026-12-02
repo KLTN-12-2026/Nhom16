@@ -65,14 +65,24 @@ export const listPublicJobsApi = (filters: JobFilters) => {
   Object.entries(filters).forEach(([key, value]) => {
     if (value !== undefined && value !== '') params.set(key, String(value))
   })
-  return fetchApi<{ jobs: JobData[]; pagination: { page: number; limit: number; total: number; totalPages: number } }>(`/jobs?${params}`)
+  return fetchApi<{
+    jobs: JobData[]
+    pagination: { page: number; limit: number; total: number; totalPages: number }
+  }>(`/jobs?${params}`)
 }
 
-export const listJobCategoriesApi = () => fetchApi<{ categories: JobCategory[] }>('/jobs/categories')
+export const listJobCategoriesApi = () =>
+  fetchApi<{ categories: JobCategory[] }>('/jobs/categories')
 export const getPublicJobApi = (id: number | string) => fetchApi<JobData>(`/jobs/${id}`)
 
-export const downloadPublicJobJdApi = async (jobId: number | string, fileId: number | string, filename?: string) => {
-  const response = await fetch(getApiUrl(`/jobs/${jobId}/jd/${fileId}/download`), { credentials: 'include' })
+export const downloadPublicJobJdApi = async (
+  jobId: number | string,
+  fileId: number | string,
+  filename?: string,
+) => {
+  const response = await fetch(getApiUrl(`/jobs/${jobId}/jd/${fileId}/download`), {
+    credentials: 'include',
+  })
   if (!response.ok) throw new Error('Không thể tải file JD.')
   const blob = await response.blob()
   const url = URL.createObjectURL(blob)

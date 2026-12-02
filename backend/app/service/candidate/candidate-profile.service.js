@@ -78,7 +78,11 @@ const getCandidateAvatarPath = async (userId) => {
   try {
     await fs.access(absolutePath)
   } catch {
-    throw new ApiError(404, 'Không tìm thấy file ảnh đại diện trên máy chủ.', 'AVATAR_FILE_NOT_FOUND')
+    throw new ApiError(
+      404,
+      'Không tìm thấy file ảnh đại diện trên máy chủ.',
+      'AVATAR_FILE_NOT_FOUND',
+    )
   }
 
   return absolutePath

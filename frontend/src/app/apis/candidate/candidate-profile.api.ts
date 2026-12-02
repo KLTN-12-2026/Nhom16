@@ -60,5 +60,8 @@ export const deleteCandidateAvatarApi = () =>
   })
 
 export const getCandidateAvatarUrl = (userId?: number, timestamp?: number) =>
-  getApiUrl(userId ? `/candidate/user/${userId}/avatar${timestamp ? `?t=${timestamp}` : ''}` : `/candidate/profile/avatar${timestamp ? `?t=${timestamp}` : ''}`)
-
+  getApiUrl(
+    userId
+      ? `/candidate/user/${userId}/avatar${timestamp ? `?t=${timestamp}` : ''}`
+      : `/candidate/profile/avatar${timestamp ? `?t=${timestamp}` : ''}`,
+  )

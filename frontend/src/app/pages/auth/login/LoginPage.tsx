@@ -11,9 +11,15 @@ import { GoogleAuthButton } from '../components/google-auth-button'
 import { PasswordInput } from '../components/password-input'
 
 export default function LoginPage() {
-  const { register, handleSubmit, watch } = useForm<{ email: string; password: string; remember: boolean }>({ defaultValues: { email: '', password: '', remember: false } })
+  const { register, handleSubmit, watch } = useForm<{
+    email: string
+    password: string
+    remember: boolean
+  }>({ defaultValues: { email: '', password: '', remember: false } })
   const dispatch = useAppDispatch()
-  const { error, googleChallenge, submitting, user } = useAppSelector((state) => state.auth)
+  const { error, googleChallenge, submitting, user } = useAppSelector(
+    (state) => state.auth,
+  )
   const executeRecaptcha = useRecaptcha()
   const navigate = useNavigate()
   const location = useLocation()
@@ -25,7 +31,9 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!user) return
-    const destination = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || ROUTE.HOME
+    const destination =
+      (location.state as { from?: { pathname?: string } } | null)?.from?.pathname ||
+      ROUTE.HOME
     navigate(destination, { replace: true })
   }, [location.state, navigate, user])
 
@@ -48,18 +56,59 @@ export default function LoginPage() {
       const token = await executeRecaptcha('google_login')
       if (!token) throw new Error('Vui lòng cấu hình reCAPTCHA trước khi đăng nhập.')
       dispatch(authActions.googleStartRequested({ credential, recaptchaToken: token }))
-    } catch (caught) { dispatch(authActions.authFailed((caught as Error).message)) }
+    } catch (caught) {
+      dispatch(authActions.authFailed((caught as Error).message))
+    }
   }
 
-  return <AuthShell title="Chào mừng bạn trở lại" description="Đăng nhập để tiếp tục công việc đang theo dõi.">
-    <GoogleAuthButton onCredential={handleGoogle} /><div className="auth-divider"><span>hoặc dùng email</span></div>
-    {error && <div className="auth-alert" role="alert">{error}</div>}
-    <form className="auth-form" onSubmit={handleSubmit(submit)}>
-      <label>Email<input type="email" {...register('email', { required: true })} autoComplete="email" required /></label>
-      <label>Mật khẩu<PasswordInput registration={register('password', { required: true })} autoComplete="current-password" /></label>
-      <div className="auth-form__options"><label><input type="checkbox" {...register('remember')} /> Ghi nhớ đăng nhập</label><Link to={ROUTE.FORGOT_PASSWORD}>Quên mật khẩu?</Link></div>
-      <button className="btn btn-primary auth-submit" type="submit" disabled={!canSubmit}>{submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}</button>
-    </form>
-    <p className="auth-switch">Chưa có tài khoản? <Link to={ROUTE.REGISTER}>Đăng ký ngay</Link></p>
-  </AuthShell>
+  return (
+    <AuthShell
+      title="Chào mừng bạn trở lại"
+      description="Đăng nhập để tiếp tục công việc đang theo dõi."
+    >
+      <GoogleAuthButton onCredential={handleGoogle} />
+      <div className="auth-divider">
+        <span>hoặc dùng email</span>
+      </div>
+      {error && (
+        <div className="auth-alert" role="alert">
+          {error}
+        </div>
+      )}
+      <form className="auth-form" onSubmit={handleSubmit(submit)}>
+        <label>
+          Email
+          <input
+            type="email"
+            {...register('email', { required: true })}
+            autoComplete="email"
+            required
+          />
+        </label>
+        <label>
+          Mật khẩu
+          <PasswordInput
+            registration={register('password', { required: true })}
+            autoComplete="current-password"
+          />
+        </label>
+        <div className="auth-form__options">
+          <label>
+            <input type="checkbox" {...register('remember')} /> Ghi nhớ đăng nhập
+          </label>
+          <Link to={ROUTE.FORGOT_PASSWORD}>Quên mật khẩu?</Link>
+        </div>
+        <button
+          className="btn btn-primary auth-submit"
+          type="submit"
+          disabled={!canSubmit}
+        >
+          {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
+        </button>
+      </form>
+      <p className="auth-switch">
+        Chưa có tài khoản? <Link to={ROUTE.REGISTER}>Đăng ký ngay</Link>
+      </p>
+    </AuthShell>
+  )
 }

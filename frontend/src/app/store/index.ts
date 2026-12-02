@@ -10,7 +10,18 @@ import { recruitmentAiReducer } from '../modules/recruitment-ai/redux'
 import { rootSaga } from './root.saga'
 
 const sagaMiddleware = createSagaMiddleware()
-export const store = configureStore({ reducer: { admin: adminReducer, auth: authReducer, candidateCv: candidateCvReducer, jobs: jobsReducer, recruitment: recruitmentReducer, recruitmentAi: recruitmentAiReducer }, middleware: (getDefaultMiddleware) => getDefaultMiddleware({ thunk: false }).concat(sagaMiddleware) })
+export const store = configureStore({
+  reducer: {
+    admin: adminReducer,
+    auth: authReducer,
+    candidateCv: candidateCvReducer,
+    jobs: jobsReducer,
+    recruitment: recruitmentReducer,
+    recruitmentAi: recruitmentAiReducer,
+  },
+  middleware: (getDefaultMiddleware) =>
+    getDefaultMiddleware({ thunk: false }).concat(sagaMiddleware),
+})
 sagaMiddleware.run(rootSaga)
 
 export type RootState = ReturnType<typeof store.getState>

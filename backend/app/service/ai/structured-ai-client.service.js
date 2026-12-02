@@ -27,7 +27,8 @@ const requestOllamaStructuredJson = async ({
     })
     if (!response.ok) throw new Error(`Ollama ${response.status}`)
     const payload = await response.json()
-    if (!payload.message?.content) throw new Error('Ollama returned no structured content')
+    if (!payload.message?.content)
+      throw new Error('Ollama returned no structured content')
     return payload.message.content
   } catch (error) {
     if (error instanceof ApiError) throw error
@@ -37,14 +38,23 @@ const requestOllamaStructuredJson = async ({
 
 const geminiAttemptTimeoutMs = 45000
 const retryableGeminiStatuses = new Set([429, 500, 503])
-const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms) })
+const sleep = (ms) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms)
+  })
 
 // messages dạng { role: 'system' | 'user' | 'assistant', content } (cùng định dạng với Ollama).
 const buildGeminiBody = ({ messages, schema, maxOutputTokens, legacySchemaFormat }) => {
-  const system = messages.filter((message) => message.role === 'system').map((message) => message.content).join('\n\n')
+  const system = messages
+    .filter((message) => message.role === 'system')
+    .map((message) => message.content)
+    .join('\n\n')
   const contents = messages
     .filter((message) => message.role !== 'system')
-    .map((message) => ({ role: message.role === 'assistant' ? 'model' : 'user', parts: [{ text: message.content }] }))
+    .map((message) => ({
+      role: message.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: message.content }],
+    }))
   const generationConfig = { temperature: 0, maxOutputTokens }
   if (legacySchemaFormat) {
     generationConfig.responseMimeType = 'application/json'
@@ -52,7 +62,11 @@ const buildGeminiBody = ({ messages, schema, maxOutputTokens, legacySchemaFormat
   } else {
     generationConfig.responseFormat = { text: { mimeType: 'APPLICATION_JSON', schema } }
   }
-  return { ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}), contents, generationConfig }
+  return {
+    ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
+    contents,
+    generationConfig,
+  }
 }
 
 const requestGeminiStructuredJson = async ({
@@ -72,13 +86,16 @@ const requestGeminiStructuredJson = async ({
   // maxOutputTokens của Gemini có thể gồm cả token "suy nghĩ", nên để dư so với số token JSON dự kiến.
   const maxOutputTokens = Math.max((Number(numPredict) || 1024) * 4, 4096)
   const url = `${baseUrl.replace(/\/$/, '')}/models/${encodeURIComponent(model)}:generateContent`
-  const post = (legacySchemaFormat) => fetchImpl(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-    // Model Gemini đôi khi treo khi quá tải: giới hạn mỗi lượt để người dùng không phải chờ nhiều phút.
-    signal: AbortSignal.timeout(Math.min(timeoutMs, geminiAttemptTimeoutMs)),
-    body: JSON.stringify(buildGeminiBody({ messages, schema, maxOutputTokens, legacySchemaFormat })),
-  })
+  const post = (legacySchemaFormat) =>
+    fetchImpl(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      // Model Gemini đôi khi treo khi quá tải: giới hạn mỗi lượt để người dùng không phải chờ nhiều phút.
+      signal: AbortSignal.timeout(Math.min(timeoutMs, geminiAttemptTimeoutMs)),
+      body: JSON.stringify(
+        buildGeminiBody({ messages, schema, maxOutputTokens, legacySchemaFormat }),
+      ),
+    })
   try {
     let response = await post(false)
     // Một số phiên bản API chỉ nhận định dạng schema cũ: thử lại một lần với định dạng đó.
@@ -90,8 +107,12 @@ const requestGeminiStructuredJson = async ({
     if (!response.ok) throw new Error(`Gemini ${response.status}`)
     const payload = await response.json()
     const candidate = payload.candidates?.[0]
-    if (candidate?.finishReason === 'MAX_TOKENS') throw new Error('Gemini output was truncated')
-    const text = (candidate?.content?.parts || []).filter((part) => part.text && !part.thought).map((part) => part.text).join('')
+    if (candidate?.finishReason === 'MAX_TOKENS')
+      throw new Error('Gemini output was truncated')
+    const text = (candidate?.content?.parts || [])
+      .filter((part) => part.text && !part.thought)
+      .map((part) => part.text)
+      .join('')
     if (!text) throw new Error('Gemini returned no structured content')
     return text
   } catch (error) {
@@ -153,4 +174,3 @@ module.exports = {
   requestGeminiStructuredJson,
   requestOllamaStructuredJson,
 }
-

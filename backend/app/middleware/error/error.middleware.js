@@ -10,7 +10,8 @@ const errorHandler = (error, request, response, next) => {
   }
 
   const statusCode = error instanceof ApiError ? error.statusCode : 500
-  const message = error instanceof ApiError ? error.message : 'Hệ thống đang bận. Vui lòng thử lại sau.'
+  const message =
+    error instanceof ApiError ? error.message : 'Hệ thống đang bận. Vui lòng thử lại sau.'
   const code = error instanceof ApiError ? error.code : 'INTERNAL_ERROR'
 
   return response.status(statusCode).json({

@@ -5,7 +5,13 @@ const createEmployerReviewService = ({ database, models, emailQueue }) => ({
   async listPending() {
     const profiles = await models.EmployerProfile.findAll({
       where: { verificationStatus: 'PENDING_REVIEW' },
-      include: [{ model: models.User, as: 'user', attributes: ['id', 'email', 'fullName', 'emailVerifiedAt'] }],
+      include: [
+        {
+          model: models.User,
+          as: 'user',
+          attributes: ['id', 'email', 'fullName', 'emailVerifiedAt'],
+        },
+      ],
       order: [['createdAt', 'ASC']],
     })
     return profiles.map((profile) => ({
@@ -31,23 +37,38 @@ const createEmployerReviewService = ({ database, models, emailQueue }) => ({
         transaction,
         lock: transaction.LOCK.UPDATE,
       })
-      if (!profile) throw new ApiError(404, 'Không tìm thấy hồ sơ doanh nghiệp.', 'EMPLOYER_NOT_FOUND')
+      if (!profile)
+        throw new ApiError(
+          404,
+          'Không tìm thấy hồ sơ doanh nghiệp.',
+          'EMPLOYER_NOT_FOUND',
+        )
       if (profile.verificationStatus !== 'PENDING_REVIEW') {
         throw new ApiError(409, 'Hồ sơ này đã được xử lý.', 'EMPLOYER_ALREADY_REVIEWED')
       }
       const verificationStatus = decision === 'APPROVE' ? 'VERIFIED' : 'REJECTED'
-      await profile.update({ verificationStatus, verifiedAt: decision === 'APPROVE' ? new Date() : null }, { transaction })
+      await profile.update(
+        { verificationStatus, verifiedAt: decision === 'APPROVE' ? new Date() : null },
+        { transaction },
+      )
       if (models.Notification) {
-        await models.Notification.create({
-          userId: profile.userId,
-          type: decision === 'APPROVE' ? 'EMPLOYER_APPROVED' : 'EMPLOYER_REJECTED',
-          title: decision === 'APPROVE' ? 'Doanh nghiệp đã được xác minh' : 'Hồ sơ doanh nghiệp chưa được duyệt',
-          message: decision === 'APPROVE'
-            ? `Hồ sơ ${profile.companyName} đã được duyệt. Bạn có thể bắt đầu đăng tin tuyển dụng.`
-            : `Hồ sơ ${profile.companyName} chưa được duyệt.${reason ? ` Lý do: ${reason.trim()}` : ''}`,
-          entityType: 'EMPLOYER_PROFILE',
-          entityId: profile.id,
-        }, { transaction })
+        await models.Notification.create(
+          {
+            userId: profile.userId,
+            type: decision === 'APPROVE' ? 'EMPLOYER_APPROVED' : 'EMPLOYER_REJECTED',
+            title:
+              decision === 'APPROVE'
+                ? 'Doanh nghiệp đã được xác minh'
+                : 'Hồ sơ doanh nghiệp chưa được duyệt',
+            message:
+              decision === 'APPROVE'
+                ? `Hồ sơ ${profile.companyName} đã được duyệt. Bạn có thể bắt đầu đăng tin tuyển dụng.`
+                : `Hồ sơ ${profile.companyName} chưa được duyệt.${reason ? ` Lý do: ${reason.trim()}` : ''}`,
+            entityType: 'EMPLOYER_PROFILE',
+            entityId: profile.id,
+          },
+          { transaction },
+        )
       }
       return {
         id: profile.id,

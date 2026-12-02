@@ -9,7 +9,9 @@ const RecaptchaContext = createContext<ExecuteRecaptcha>(async () => null)
 function RecaptchaBridge({ children }: { children: ReactNode }) {
   const { executeRecaptcha } = useGoogleReCaptcha()
   return (
-    <RecaptchaContext.Provider value={async (action) => executeRecaptcha ? executeRecaptcha(action) : null}>
+    <RecaptchaContext.Provider
+      value={async (action) => (executeRecaptcha ? executeRecaptcha(action) : null)}
+    >
       {children}
     </RecaptchaContext.Provider>
   )
@@ -21,9 +23,16 @@ export function ExternalAuthProvider({ children }: { children: ReactNode }) {
   let content = children
 
   if (recaptchaKey) {
-    content = <GoogleReCaptchaProvider reCaptchaKey={recaptchaKey}><RecaptchaBridge>{content}</RecaptchaBridge></GoogleReCaptchaProvider>
+    content = (
+      <GoogleReCaptchaProvider reCaptchaKey={recaptchaKey}>
+        <RecaptchaBridge>{content}</RecaptchaBridge>
+      </GoogleReCaptchaProvider>
+    )
   }
-  if (googleClientId) content = <GoogleOAuthProvider clientId={googleClientId}>{content}</GoogleOAuthProvider>
+  if (googleClientId)
+    content = (
+      <GoogleOAuthProvider clientId={googleClientId}>{content}</GoogleOAuthProvider>
+    )
 
   return <>{content}</>
 }

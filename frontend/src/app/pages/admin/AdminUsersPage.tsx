@@ -26,7 +26,10 @@ export default function AdminUsersPage() {
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
+  const [feedback, setFeedback] = useState<{
+    type: 'success' | 'error'
+    message: string
+  } | null>(null)
   const [actionLoading, setActionLoading] = useState<number | null>(null)
 
   const fetchUsers = async () => {
@@ -40,9 +43,12 @@ export default function AdminUsersPage() {
       if (roleFilter) params.append('roleId', roleFilter)
       if (statusFilter) params.append('status', statusFilter)
 
-      const res = await fetch(`http://localhost:4000/api/admin/users?${params.toString()}`, {
-        credentials: 'include',
-      })
+      const res = await fetch(
+        `http://localhost:4000/api/admin/users?${params.toString()}`,
+        {
+          credentials: 'include',
+        },
+      )
       const result = await res.json()
       if (result.success && result.data) {
         setUsers(result.data.users || [])
@@ -70,9 +76,10 @@ export default function AdminUsersPage() {
 
   const handleToggleStatus = async (user: UserItem) => {
     const newStatus = user.status === 'ACTIVE' ? 'LOCKED' : 'ACTIVE'
-    const confirmMessage = user.status === 'ACTIVE'
-      ? `Bạn có chắc chắn muốn KHÓA tài khoản ${user.email}?`
-      : `Bạn có muốn MỞ KHÓA tài khoản ${user.email}?`
+    const confirmMessage =
+      user.status === 'ACTIVE'
+        ? `Bạn có chắc chắn muốn KHÓA tài khoản ${user.email}?`
+        : `Bạn có muốn MỞ KHÓA tài khoản ${user.email}?`
 
     if (!window.confirm(confirmMessage)) return
 
@@ -89,7 +96,10 @@ export default function AdminUsersPage() {
 
       setFeedback({
         type: 'success',
-        message: newStatus === 'ACTIVE' ? 'Đã mở khóa tài khoản thành công.' : 'Đã khóa tài khoản thành công.',
+        message:
+          newStatus === 'ACTIVE'
+            ? 'Đã mở khóa tài khoản thành công.'
+            : 'Đã khóa tài khoản thành công.',
       })
       fetchUsers()
     } catch (err) {
@@ -103,8 +113,13 @@ export default function AdminUsersPage() {
     const currentRoleId = user.roles?.[0]?.id || 1
     if (newRoleId === currentRoleId) return
 
-    const roleName = newRoleId === 3 ? 'Quản trị viên' : newRoleId === 2 ? 'Doanh nghiệp' : 'Ứng viên'
-    if (!window.confirm(`Bạn có chắc muốn đổi vai trò của ${user.email} sang "${roleName}"?`)) {
+    const roleName =
+      newRoleId === 3 ? 'Quản trị viên' : newRoleId === 2 ? 'Doanh nghiệp' : 'Ứng viên'
+    if (
+      !window.confirm(
+        `Bạn có chắc muốn đổi vai trò của ${user.email} sang "${roleName}"?`,
+      )
+    ) {
       fetchUsers()
       return
     }
@@ -120,7 +135,10 @@ export default function AdminUsersPage() {
       const result = await res.json()
       if (!res.ok) throw new Error(result.message || 'Chuyển vai trò thất bại.')
 
-      setFeedback({ type: 'success', message: 'Đã cập nhật vai trò người dùng thành công.' })
+      setFeedback({
+        type: 'success',
+        message: 'Đã cập nhật vai trò người dùng thành công.',
+      })
       fetchUsers()
     } catch (err) {
       setFeedback({ type: 'error', message: (err as Error).message })
@@ -133,11 +151,19 @@ export default function AdminUsersPage() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'ACTIVE':
-        return <span className="badge bg-success-subtle text-success border border-success-subtle">Hoạt động</span>
+        return (
+          <span className="badge bg-success-subtle text-success border border-success-subtle">
+            Hoạt động
+          </span>
+        )
       case 'LOCKED':
         return <span className="badge bg-danger text-white">Bị khóa</span>
       case 'PENDING_VERIFICATION':
-        return <span className="badge bg-warning-subtle text-warning border border-warning-subtle">Chờ xác minh</span>
+        return (
+          <span className="badge bg-warning-subtle text-warning border border-warning-subtle">
+            Chờ xác minh
+          </span>
+        )
       default:
         return <span className="badge bg-light text-dark border">{status}</span>
     }
@@ -159,8 +185,13 @@ export default function AdminUsersPage() {
       </div>
 
       {feedback && (
-        <div className={`alert ${feedback.type === 'success' ? 'alert-success' : 'alert-danger'} alert-dismissible fade show`} role="alert">
-          <i className={`bi ${feedback.type === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'} me-2`} />
+        <div
+          className={`alert ${feedback.type === 'success' ? 'alert-success' : 'alert-danger'} alert-dismissible fade show`}
+          role="alert"
+        >
+          <i
+            className={`bi ${feedback.type === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'} me-2`}
+          />
           {feedback.message}
           <button type="button" className="btn-close" onClick={() => setFeedback(null)} />
         </div>
@@ -228,20 +259,31 @@ export default function AdminUsersPage() {
           <table className="table table-hover align-middle mb-0">
             <thead className="table-light">
               <tr>
-                <th scope="col" style={{ width: 55 }} className="text-center">STT</th>
-                <th scope="col" style={{ width: 65 }}>ID</th>
+                <th scope="col" style={{ width: 55 }} className="text-center">
+                  STT
+                </th>
+                <th scope="col" style={{ width: 65 }}>
+                  ID
+                </th>
                 <th scope="col">Người dùng</th>
-                <th scope="col" style={{ minWidth: 150 }}>Vai trò</th>
+                <th scope="col" style={{ minWidth: 150 }}>
+                  Vai trò
+                </th>
                 <th scope="col">Trạng thái</th>
                 <th scope="col">Ngày tạo</th>
-                <th scope="col" className="text-end">Hành động</th>
+                <th scope="col" className="text-end">
+                  Hành động
+                </th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
                   <td colSpan={7} className="text-center py-4 text-muted">
-                    <div className="spinner-border spinner-border-sm text-primary me-2" role="status" />
+                    <div
+                      className="spinner-border spinner-border-sm text-primary me-2"
+                      role="status"
+                    />
                     Đang tải danh sách người dùng...
                   </td>
                 </tr>
@@ -258,11 +300,12 @@ export default function AdminUsersPage() {
                   const stt = (page - 1) * 10 + index + 1
 
                   // Custom styling for clean role selector (no ugly square border)
-                  const roleStyle = roleId === 3
-                    ? { bg: '#fee2e2', color: '#991b1b', border: '#fecaca' }
-                    : roleId === 2
-                      ? { bg: '#e0f2fe', color: '#075985', border: '#bae6fd' }
-                      : { bg: '#f1f5f9', color: '#334155', border: '#cbd5e1' }
+                  const roleStyle =
+                    roleId === 3
+                      ? { bg: '#fee2e2', color: '#991b1b', border: '#fecaca' }
+                      : roleId === 2
+                        ? { bg: '#e0f2fe', color: '#075985', border: '#bae6fd' }
+                        : { bg: '#f1f5f9', color: '#334155', border: '#cbd5e1' }
 
                   return (
                     <tr key={u.id}>
@@ -279,11 +322,18 @@ export default function AdminUsersPage() {
                           <div>
                             <div className="fw-semibold text-dark">
                               {u.fullName}
-                              {isCurrentAdmin && <span className="badge bg-info-subtle text-info ms-2">Bạn</span>}
+                              {isCurrentAdmin && (
+                                <span className="badge bg-info-subtle text-info ms-2">
+                                  Bạn
+                                </span>
+                              )}
                             </div>
                             <small className="text-muted">{u.email}</small>
                             {u.employerProfile?.companyName && (
-                              <div className="small text-secondary"><i className="bi bi-building me-1" />{u.employerProfile.companyName}</div>
+                              <div className="small text-secondary">
+                                <i className="bi bi-building me-1" />
+                                {u.employerProfile.companyName}
+                              </div>
                             )}
                           </div>
                         </div>
@@ -333,7 +383,10 @@ export default function AdminUsersPage() {
                             onClick={() => handleToggleStatus(u)}
                           >
                             {actionLoading === u.id ? (
-                              <span className="spinner-border spinner-border-sm" role="status" />
+                              <span
+                                className="spinner-border spinner-border-sm"
+                                role="status"
+                              />
                             ) : u.status === 'ACTIVE' ? (
                               <>
                                 <i className="bi bi-lock me-1" /> Khóa

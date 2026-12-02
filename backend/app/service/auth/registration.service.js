@@ -28,7 +28,11 @@ const createRegistrationService = ({
 
       const role = await roleRepository.findById(payload.role, { transaction })
       if (!role) {
-        throw new ApiError(503, 'Dữ liệu phân quyền chưa sẵn sàng.', 'ROLE_NOT_CONFIGURED')
+        throw new ApiError(
+          503,
+          'Dữ liệu phân quyền chưa sẵn sàng.',
+          'ROLE_NOT_CONFIGURED',
+        )
       }
 
       const passwordHash = await passwordService.hash(payload.password)
@@ -54,29 +58,44 @@ const createRegistrationService = ({
       )
 
       if (payload.role === ROLES.EMPLOYER) {
-        const existingCompany = await employerProfileRepository.findByTaxCode(payload.taxCode, { transaction })
+        const existingCompany = await employerProfileRepository.findByTaxCode(
+          payload.taxCode,
+          { transaction },
+        )
         if (existingCompany) {
-          throw new ApiError(409, 'Mã số thuế này đã được đăng ký.', 'TAX_CODE_ALREADY_EXISTS', { taxCode: 'Mã số thuế này đã được đăng ký.' })
+          throw new ApiError(
+            409,
+            'Mã số thuế này đã được đăng ký.',
+            'TAX_CODE_ALREADY_EXISTS',
+            { taxCode: 'Mã số thuế này đã được đăng ký.' },
+          )
         }
-        const employerProfile = await employerProfileRepository.create({
-          userId: createdUser.id,
-          companyName: payload.companyName,
-          taxCode: payload.taxCode,
-          businessLicenseNumber: payload.businessLicenseNumber,
-          companyPhone: payload.companyPhone,
-          companyAddress: payload.companyAddress,
-          companyWebsite: payload.companyWebsite,
-          representativeName: payload.representativeName,
-          representativePosition: payload.representativePosition,
-          verificationStatus: 'PENDING_REVIEW',
-        }, { transaction })
-        await notificationRepository?.createForRole(ROLES.ADMIN, {
-          type: 'EMPLOYER_PENDING_REVIEW',
-          title: 'Có doanh nghiệp mới chờ duyệt',
-          message: `${payload.companyName} vừa gửi hồ sơ xác minh doanh nghiệp.`,
-          entityType: 'EMPLOYER_PROFILE',
-          entityId: employerProfile.id,
-        }, { transaction })
+        const employerProfile = await employerProfileRepository.create(
+          {
+            userId: createdUser.id,
+            companyName: payload.companyName,
+            taxCode: payload.taxCode,
+            businessLicenseNumber: payload.businessLicenseNumber,
+            companyPhone: payload.companyPhone,
+            companyAddress: payload.companyAddress,
+            companyWebsite: payload.companyWebsite,
+            representativeName: payload.representativeName,
+            representativePosition: payload.representativePosition,
+            verificationStatus: 'PENDING_REVIEW',
+          },
+          { transaction },
+        )
+        await notificationRepository?.createForRole(
+          ROLES.ADMIN,
+          {
+            type: 'EMPLOYER_PENDING_REVIEW',
+            title: 'Có doanh nghiệp mới chờ duyệt',
+            message: `${payload.companyName} vừa gửi hồ sơ xác minh doanh nghiệp.`,
+            entityType: 'EMPLOYER_PROFILE',
+            entityId: employerProfile.id,
+          },
+          { transaction },
+        )
       }
 
       return createdUser
@@ -88,7 +107,9 @@ const createRegistrationService = ({
       fullName: user.fullName,
       role: payload.role,
       status: user.status,
-      ...(payload.role === ROLES.EMPLOYER ? { companyVerificationStatus: 'PENDING_REVIEW' } : {}),
+      ...(payload.role === ROLES.EMPLOYER
+        ? { companyVerificationStatus: 'PENDING_REVIEW' }
+        : {}),
     }
   },
 })

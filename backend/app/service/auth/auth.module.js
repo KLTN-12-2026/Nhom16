@@ -1,6 +1,9 @@
 const { env } = require('../../config')
 const { createAuthRepositories } = require('../../db')
-const { createAuthenticationService, initUserSignIn } = require('./authentication.service')
+const {
+  createAuthenticationService,
+  initUserSignIn,
+} = require('./authentication.service')
 const { initEmailVerificationService } = require('./email-verification.service')
 const { initGoogleAuthService } = require('./google-auth.service')
 const { createPasswordService } = require('./password.service')
@@ -35,7 +38,11 @@ const createAuthServices = ({ database, emailQueue, models, redis }) => {
     frontendOrigin: env.frontendOrigin,
     transactionManager: database,
   })
-  const authenticationService = createAuthenticationService({ ...repositories, passwordService, tokenService })
+  const authenticationService = createAuthenticationService({
+    ...repositories,
+    passwordService,
+    tokenService,
+  })
   initGoogleAuthService({
     ...repositories,
     clientId: env.googleClientId,
@@ -45,7 +52,11 @@ const createAuthServices = ({ database, emailQueue, models, redis }) => {
     redis,
     transactionManager: database,
   })
-  const sessionService = initSessionService({ ...repositories, tokenService, transactionManager: database })
+  const sessionService = initSessionService({
+    ...repositories,
+    tokenService,
+    transactionManager: database,
+  })
   initPasswordResetService({
     ...repositories,
     emailQueue,

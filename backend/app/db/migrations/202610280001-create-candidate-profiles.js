@@ -18,8 +18,16 @@ module.exports = {
       skills: { type: Sequelize.JSON, allowNull: true },
       education: { type: Sequelize.JSON, allowNull: true },
       experience: { type: Sequelize.JSON, allowNull: true },
-      created_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
-      updated_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
+      created_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
+      updated_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
     })
   },
 

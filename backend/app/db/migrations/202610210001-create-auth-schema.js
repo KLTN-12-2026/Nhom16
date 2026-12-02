@@ -14,8 +14,16 @@ module.exports = {
       },
       email_verified_at: { type: Sequelize.DATE, allowNull: true },
       last_login_at: { type: Sequelize.DATE, allowNull: true },
-      created_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
-      updated_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
+      created_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
+      updated_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
     })
 
     await queryInterface.createTable('roles', {
@@ -23,8 +31,16 @@ module.exports = {
       code: { type: Sequelize.STRING(50), allowNull: false, unique: true },
       name: { type: Sequelize.STRING(100), allowNull: false },
       description: { type: Sequelize.STRING(255), allowNull: true },
-      created_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
-      updated_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
+      created_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
+      updated_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
     })
 
     await queryInterface.createTable('permissions', {
@@ -32,8 +48,16 @@ module.exports = {
       code: { type: Sequelize.STRING(100), allowNull: false, unique: true },
       name: { type: Sequelize.STRING(150), allowNull: false },
       description: { type: Sequelize.STRING(255), allowNull: true },
-      created_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
-      updated_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
+      created_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
+      updated_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
     })
 
     await queryInterface.createTable('user_roles', {
@@ -51,8 +75,16 @@ module.exports = {
         references: { model: 'roles', key: 'id' },
         onDelete: 'CASCADE',
       },
-      created_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
-      updated_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
+      created_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
+      updated_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
     })
 
     await queryInterface.createTable('role_permissions', {
@@ -70,8 +102,16 @@ module.exports = {
         references: { model: 'permissions', key: 'id' },
         onDelete: 'CASCADE',
       },
-      created_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
-      updated_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
+      created_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
+      updated_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
     })
 
     await queryInterface.createTable('auth_identities', {
@@ -85,8 +125,16 @@ module.exports = {
       provider: { type: Sequelize.ENUM('LOCAL', 'GOOGLE'), allowNull: false },
       provider_subject: { type: Sequelize.STRING(191), allowNull: false },
       email_snapshot: { type: Sequelize.STRING(191), allowNull: false },
-      created_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
-      updated_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
+      created_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
+      updated_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
     })
     await queryInterface.addIndex('auth_identities', ['provider', 'provider_subject'], {
       unique: true,
@@ -107,8 +155,16 @@ module.exports = {
       replaced_by_session_id: { type: Sequelize.UUID, allowNull: true },
       ip_address: { type: Sequelize.STRING(45), allowNull: true },
       user_agent: { type: Sequelize.STRING(500), allowNull: true },
-      created_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
-      updated_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
+      created_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
+      updated_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
     })
     await queryInterface.addIndex('auth_sessions', ['user_id', 'expires_at'], {
       name: 'auth_sessions_user_expiry_idx',

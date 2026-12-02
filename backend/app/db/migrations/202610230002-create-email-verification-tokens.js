@@ -13,12 +13,24 @@ module.exports = {
       token_hash: { type: Sequelize.STRING(64), allowNull: false, unique: true },
       expires_at: { type: Sequelize.DATE, allowNull: false },
       used_at: { type: Sequelize.DATE, allowNull: true },
-      created_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
-      updated_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
+      created_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
+      updated_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
     })
-    await queryInterface.addIndex('email_verification_tokens', ['user_id', 'expires_at'], {
-      name: 'email_verification_tokens_user_expiry_idx',
-    })
+    await queryInterface.addIndex(
+      'email_verification_tokens',
+      ['user_id', 'expires_at'],
+      {
+        name: 'email_verification_tokens_user_expiry_idx',
+      },
+    )
   },
   async down(queryInterface) {
     await queryInterface.dropTable('email_verification_tokens')

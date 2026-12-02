@@ -9,8 +9,16 @@ module.exports = {
       short_name: { type: Sequelize.STRING(100), allowNull: false },
       legal_reference: { type: Sequelize.STRING(255), allowNull: false },
       active: { type: Sequelize.BOOLEAN, allowNull: false, defaultValue: true },
-      created_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
-      updated_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
+      created_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
+      updated_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
     })
 
     await queryInterface.createTable('jobs', {
@@ -43,13 +51,29 @@ module.exports = {
       status: { type: Sequelize.STRING(20), allowNull: false, defaultValue: 'ACTIVE' },
       is_public: { type: Sequelize.BOOLEAN, allowNull: false, defaultValue: true },
       is_hidden: { type: Sequelize.BOOLEAN, allowNull: false, defaultValue: false },
-      created_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
-      updated_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
+      created_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
+      updated_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
     })
 
-    await queryInterface.addIndex('jobs', ['status', 'is_public', 'is_hidden', 'deadline'], { name: 'jobs_visibility_idx' })
-    await queryInterface.addIndex('jobs', ['category_id', 'location'], { name: 'jobs_category_location_idx' })
-    await queryInterface.addIndex('jobs', ['published_at'], { name: 'jobs_published_idx' })
+    await queryInterface.addIndex(
+      'jobs',
+      ['status', 'is_public', 'is_hidden', 'deadline'],
+      { name: 'jobs_visibility_idx' },
+    )
+    await queryInterface.addIndex('jobs', ['category_id', 'location'], {
+      name: 'jobs_category_location_idx',
+    })
+    await queryInterface.addIndex('jobs', ['published_at'], {
+      name: 'jobs_published_idx',
+    })
   },
 
   async down(queryInterface) {

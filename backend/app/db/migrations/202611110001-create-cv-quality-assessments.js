@@ -20,10 +20,14 @@ module.exports = {
       created_at: { type: Sequelize.DATE, allowNull: false },
       updated_at: { type: Sequelize.DATE, allowNull: false },
     })
-    await queryInterface.addIndex('cv_quality_assessments', ['candidate_cv_id', 'analysis_version'], {
-      name: 'cv_quality_assessments_cv_version_unique',
-      unique: true,
-    })
+    await queryInterface.addIndex(
+      'cv_quality_assessments',
+      ['candidate_cv_id', 'analysis_version'],
+      {
+        name: 'cv_quality_assessments_cv_version_unique',
+        unique: true,
+      },
+    )
   },
 
   async down(queryInterface) {

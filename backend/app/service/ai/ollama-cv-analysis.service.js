@@ -20,7 +20,12 @@ const createOllamaCvAnalysisService = ({
 } = {}) => ({
   async analyze(cvText) {
     const content = String(cvText || '').trim()
-    if (!content) throw new ApiError(422, 'CV không có nội dung văn bản để AI phân tích.', 'CV_TEXT_EMPTY')
+    if (!content)
+      throw new ApiError(
+        422,
+        'CV không có nội dung văn bản để AI phân tích.',
+        'CV_TEXT_EMPTY',
+      )
 
     try {
       const response = await fetchImpl(`${baseUrl.replace(/\/$/, '')}/api/chat`, {
@@ -34,7 +39,10 @@ const createOllamaCvAnalysisService = ({
           options: { temperature: 0 },
           messages: [
             { role: 'system', content: systemPrompt },
-            { role: 'user', content: `<cv_content>\n${content.slice(0, maxCharacters)}\n</cv_content>` },
+            {
+              role: 'user',
+              content: `<cv_content>\n${content.slice(0, maxCharacters)}\n</cv_content>`,
+            },
           ],
         }),
       })
@@ -43,7 +51,8 @@ const createOllamaCvAnalysisService = ({
         throw new Error(`Ollama ${response.status}: ${detail.slice(0, 200)}`)
       }
       const payload = await response.json()
-      if (!payload.message?.content) throw new Error('Ollama returned no structured content')
+      if (!payload.message?.content)
+        throw new Error('Ollama returned no structured content')
       return validateCvAnalysis(JSON.parse(payload.message.content))
     } catch (error) {
       if (error instanceof ApiError) throw error

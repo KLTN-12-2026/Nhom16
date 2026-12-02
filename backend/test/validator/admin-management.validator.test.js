@@ -10,7 +10,10 @@ const {
 
 describe('admin management validators', () => {
   it('normalizes valid job moderation data', async () => {
-    const result = await validateJobModeration({ action: 'approve', reason: ' Tin tuyển dụng hợp lệ. ' })
+    const result = await validateJobModeration({
+      action: 'approve',
+      reason: ' Tin tuyển dụng hợp lệ. ',
+    })
 
     assert.equal(result.action, 'APPROVE')
     assert.equal(result.reason, 'Tin tuyển dụng hợp lệ.')
@@ -29,14 +32,31 @@ describe('admin management validators', () => {
 
     assert.equal(catalog.type, 'SKILL')
     assert.equal(toggle.active, false)
-    await assert.rejects(validateCatalogCreate({ type: 'UNKNOWN', name: 'Sai' }), (error) => error.statusCode === 422)
+    await assert.rejects(
+      validateCatalogCreate({ type: 'UNKNOWN', name: 'Sai' }),
+      (error) => error.statusCode === 422,
+    )
   })
 
   it('validates anonymous-safe report payloads and resolution', async () => {
-    const report = await validateReportCreate({ reportType: 'job', content: 'Tin tuyển dụng có nội dung không phù hợp.', entityType: 'job', entityId: 9 })
-    const resolution = await validateReportResolve({ status: 'resolved', resolution: 'Đã kiểm tra và xử lý.', actionTaken: 'Ẩn tin tuyển dụng.' })
+    const report = await validateReportCreate({
+      reportType: 'job',
+      content: 'Tin tuyển dụng có nội dung không phù hợp.',
+      entityType: 'job',
+      entityId: 9,
+    })
+    const resolution = await validateReportResolve({
+      status: 'resolved',
+      resolution: 'Đã kiểm tra và xử lý.',
+      actionTaken: 'Ẩn tin tuyển dụng.',
+    })
 
-    assert.deepEqual(report, { reportType: 'JOB', content: 'Tin tuyển dụng có nội dung không phù hợp.', entityType: 'JOB', entityId: 9 })
+    assert.deepEqual(report, {
+      reportType: 'JOB',
+      content: 'Tin tuyển dụng có nội dung không phù hợp.',
+      entityType: 'JOB',
+      entityId: 9,
+    })
     assert.equal(resolution.status, 'RESOLVED')
     assert.equal(resolution.actionTaken, 'Ẩn tin tuyển dụng.')
   })

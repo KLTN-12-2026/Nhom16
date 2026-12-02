@@ -8,7 +8,11 @@ class JobCategory extends Model {
         code: { type: DataTypes.STRING(10), allowNull: false, unique: true },
         name: { type: DataTypes.STRING(180), allowNull: false },
         shortName: { type: DataTypes.STRING(100), allowNull: false, field: 'short_name' },
-        legalReference: { type: DataTypes.STRING(255), allowNull: false, field: 'legal_reference' },
+        legalReference: {
+          type: DataTypes.STRING(255),
+          allowNull: false,
+          field: 'legal_reference',
+        },
         active: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
       },
       {

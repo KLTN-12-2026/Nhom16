@@ -9,44 +9,73 @@ const sharp = require('sharp')
 const { env } = require('../../config')
 
 const avatarDirectory = path.resolve(env.upload.rootDirectory, 'cv-avatars')
-const ignoredHeadings = /^(curriculum vitae|resume|cv|profile|contact|personal information|thông tin cá nhân|hồ sơ|mục tiêu nghề nghiệp)$/i
-const cvSectionPattern = /\b(kinh nghiệm|học vấn|kỹ năng|mục tiêu nghề nghiệp|chứng chỉ|dự án|work experience|education|skills|career objective|certifications?|projects?)\b/gi
+const ignoredHeadings =
+  /^(curriculum vitae|resume|cv|profile|contact|personal information|thông tin cá nhân|hồ sơ|mục tiêu nghề nghiệp)$/i
+const cvSectionPattern =
+  /\b(kinh nghiệm|học vấn|kỹ năng|mục tiêu nghề nghiệp|chứng chỉ|dự án|work experience|education|skills|career objective|certifications?|projects?)\b/gi
 const sectionDefinitions = Object.freeze({
   education: /^(học vấn|hoc van|education|academic background)$/i,
-  experience: /^(kinh nghiệm|kinh nghiem|kinh nghiệm làm việc|kinh nghiem lam viec|work experience|experience)$/i,
+  experience:
+    /^(kinh nghiệm|kinh nghiem|kinh nghiệm làm việc|kinh nghiem lam viec|work experience|experience)$/i,
   skills: /^(kỹ năng|ky nang|skills?|technical skills?|core competencies)$/i,
-  certificates: /^(chứng chỉ|chung chi|certifications?|certificates?|awards?(?:\s*(?:&|and)\s*certifications?)?)$/i,
+  certificates:
+    /^(chứng chỉ|chung chi|certifications?|certificates?|awards?(?:\s*(?:&|and)\s*certifications?)?)$/i,
   projects: /^(dự án|du an|projects?|personal projects?|academic projects?)$/i,
 })
-const anySectionHeading = /^(kinh nghiem(?: lam viec)?|work experience|experience|hoc van|education|ky nang|skills?|technical skills?|core competencies|muc tieu nghe nghiep|career objective|summary|profile|chung chi|certifications?|certificates?|awards?(?:\s*(?:&|and)\s*certifications?)?|du an|projects?|personal projects?|academic projects?|hoat dong|activities|ngon ngu|languages?|so thich|interests?|nguoi tham chieu|references?)$/i
+const anySectionHeading =
+  /^(kinh nghiem(?: lam viec)?|work experience|experience|hoc van|education|ky nang|skills?|technical skills?|core competencies|muc tieu nghe nghiep|career objective|summary|profile|chung chi|certifications?|certificates?|awards?(?:\s*(?:&|and)\s*certifications?)?|du an|projects?|personal projects?|academic projects?|hoat dong|activities|ngon ngu|languages?|so thich|interests?|nguoi tham chieu|references?)$/i
 
-const normalizeText = (value) => value.replace(/\u0000/g, '').replace(/[ \t]+/g, ' ').trim()
+const normalizeText = (value) =>
+  value
+    .replace(/\u0000/g, '')
+    .replace(/[ \t]+/g, ' ')
+    .trim()
 
-const normalizeHeading = (value) => value
-  .normalize('NFD')
-  .replace(/[\u0300-\u036f]/g, '')
-  .replace(/[•●▪■►▶◆◇★☆]/g, '')
-  .replace(/[:\-–—|]+$/g, '')
-  .replace(/\s+/g, ' ')
-  .trim()
+const normalizeHeading = (value) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[•●▪■►▶◆◇★☆]/g, '')
+    .replace(/[:\-–—|]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
 
-const cleanSectionItem = (value) => value
-  .replace(/^[\s•●▪■►▶◆◇★☆✓✔+\-*–—]+/, '')
-  .replace(/\s+/g, ' ')
-  .trim()
+const cleanSectionItem = (value) =>
+  value
+    .replace(/^[\s•●▪■►▶◆◇★☆✓✔+\-*–—]+/, '')
+    .replace(/\s+/g, ' ')
+    .trim()
 
-const uniqueItems = (items, limit) => [...new Set(items
-  .map(cleanSectionItem)
-  .filter((item) => item.length >= 2 && item.length <= 260))].slice(0, limit)
+const uniqueItems = (items, limit) =>
+  [
+    ...new Set(
+      items
+        .map(cleanSectionItem)
+        .filter((item) => item.length >= 2 && item.length <= 260),
+    ),
+  ].slice(0, limit)
 
 const getSectionName = (line) => {
   const heading = normalizeHeading(line)
-  return Object.entries(sectionDefinitions).find(([, pattern]) => pattern.test(heading))?.[0] || null
+  return (
+    Object.entries(sectionDefinitions).find(([, pattern]) =>
+      pattern.test(heading),
+    )?.[0] || null
+  )
 }
 
 const extractCareerSections = (text) => {
-  const lines = normalizeText(text).split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
-  const sections = { education: [], experience: [], skills: [], certificates: [], projects: [] }
+  const lines = normalizeText(text)
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+  const sections = {
+    education: [],
+    experience: [],
+    skills: [],
+    certificates: [],
+    projects: [],
+  }
   let currentSection = null
 
   for (const line of lines) {
@@ -79,53 +108,94 @@ const extractCareerSections = (text) => {
 
 const extractBasicInformation = (text) => {
   const normalized = normalizeText(text)
-  const lines = normalized.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
-  const candidateEmail = normalized.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]?.toLowerCase() || null
+  const lines = normalized
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+  const candidateEmail =
+    normalized.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]?.toLowerCase() || null
   const rawPhone = normalized.match(/(?:\+?84|0)(?:[ .-]?\d){9,10}/)?.[0] || null
   const candidatePhone = rawPhone?.replace(/[ .-]/g, '') || null
   const sectionMatches = normalized.match(cvSectionPattern) || []
-  const isLikelyCv = Boolean(candidateEmail || candidatePhone || new Set(sectionMatches.map((value) => value.toLowerCase())).size >= 2)
+  const isLikelyCv = Boolean(
+    candidateEmail ||
+      candidatePhone ||
+      new Set(sectionMatches.map((value) => value.toLowerCase())).size >= 2,
+  )
 
   if (!isLikelyCv) {
-    return { candidateName: null, candidateEmail: null, candidatePhone: null, headline: null, isLikelyCv: false }
+    return {
+      candidateName: null,
+      candidateEmail: null,
+      candidatePhone: null,
+      headline: null,
+      isLikelyCv: false,
+    }
   }
 
   const nameIndex = lines.findIndex((line) => {
     const words = line.split(/\s+/)
-    return line.length <= 80
-      && words.length >= 2
-      && words.length <= 7
-      && !ignoredHeadings.test(line)
-      && !line.includes('@')
-      && !/\d{4,}/.test(line)
+    return (
+      line.length <= 80 &&
+      words.length >= 2 &&
+      words.length <= 7 &&
+      !ignoredHeadings.test(line) &&
+      !line.includes('@') &&
+      !/\d{4,}/.test(line)
+    )
   })
   const candidateName = nameIndex >= 0 ? lines[nameIndex].slice(0, 180) : null
-  const headline = lines.slice(Math.max(nameIndex + 1, 0)).find((line) => (
-    line.length <= 120
-      && line !== candidateEmail
-      && !line.includes('@')
-      && !/(?:\+?84|0)(?:[ .-]?\d){9,10}/.test(line)
-      && !ignoredHeadings.test(line)
-  ))?.slice(0, 255) || null
+  const headline =
+    lines
+      .slice(Math.max(nameIndex + 1, 0))
+      .find(
+        (line) =>
+          line.length <= 120 &&
+          line !== candidateEmail &&
+          !line.includes('@') &&
+          !/(?:\+?84|0)(?:[ .-]?\d){9,10}/.test(line) &&
+          !ignoredHeadings.test(line),
+      )
+      ?.slice(0, 255) || null
 
   return { candidateName, candidateEmail, candidatePhone, headline, isLikelyCv: true }
 }
 
 const saveBestAvatar = async (images) => {
-  const candidates = (await Promise.all(images.map(async ({ buffer, contentType }) => {
-    if (!/^image\/(png|jpe?g|webp)$/i.test(contentType)) return null
-    const metadata = await sharp(buffer).metadata().catch(() => null)
-    if (!metadata?.width || !metadata?.height || metadata.width < 100 || metadata.height < 100) return null
-    const ratio = Math.max(metadata.width, metadata.height) / Math.min(metadata.width, metadata.height)
-    if (ratio > 2.2) return null
-    return { buffer, score: metadata.width * metadata.height / ratio }
-  }))).filter(Boolean).sort((left, right) => right.score - left.score)
+  const candidates = (
+    await Promise.all(
+      images.map(async ({ buffer, contentType }) => {
+        if (!/^image\/(png|jpe?g|webp)$/i.test(contentType)) return null
+        const metadata = await sharp(buffer)
+          .metadata()
+          .catch(() => null)
+        if (
+          !metadata?.width ||
+          !metadata?.height ||
+          metadata.width < 100 ||
+          metadata.height < 100
+        )
+          return null
+        const ratio =
+          Math.max(metadata.width, metadata.height) /
+          Math.min(metadata.width, metadata.height)
+        if (ratio > 2.2) return null
+        return { buffer, score: (metadata.width * metadata.height) / ratio }
+      }),
+    )
+  )
+    .filter(Boolean)
+    .sort((left, right) => right.score - left.score)
 
   if (!candidates.length) return null
   await fs.mkdir(avatarDirectory, { recursive: true })
   const filename = `${crypto.randomUUID()}.webp`
   const absolutePath = path.join(avatarDirectory, filename)
-  await sharp(candidates[0].buffer).rotate().resize(360, 360, { fit: 'cover', position: 'attention' }).webp({ quality: 84 }).toFile(absolutePath)
+  await sharp(candidates[0].buffer)
+    .rotate()
+    .resize(360, 360, { fit: 'cover', position: 'attention' })
+    .webp({ quality: 84 })
+    .toFile(absolutePath)
   return absolutePath
 }
 
@@ -144,16 +214,16 @@ const extractDocx = async (absolutePath) => {
 
 const extractPdf = async (absolutePath) => {
   const buffer = await fs.readFile(absolutePath)
-  const [result, images] = await Promise.all([
-    pdfParse(buffer),
-    extractPdfImages(buffer),
-  ])
+  const [result, images] = await Promise.all([pdfParse(buffer), extractPdfImages(buffer)])
   return { text: result.text, avatarAbsolutePath: await saveBestAvatar(images) }
 }
 
 const extractPdfImages = async (buffer) => {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
-  const document = await pdfjs.getDocument({ data: new Uint8Array(buffer), disableWorker: true }).promise
+  const document = await pdfjs.getDocument({
+    data: new Uint8Array(buffer),
+    disableWorker: true,
+  }).promise
   const images = []
 
   try {
@@ -164,25 +234,34 @@ const extractPdfImages = async (buffer) => {
       const imageReferences = []
 
       operatorList.fnArray.forEach((operator, index) => {
-        if (operator === pdfjs.OPS.paintImageXObject || operator === pdfjs.OPS.paintInlineImageXObject) {
+        if (
+          operator === pdfjs.OPS.paintImageXObject ||
+          operator === pdfjs.OPS.paintInlineImageXObject
+        ) {
           imageReferences.push(operatorList.argsArray[index][0])
         }
       })
 
       for (const reference of [...new Set(imageReferences)]) {
-        const image = typeof reference === 'string'
-          ? await new Promise((resolve) => page.objs.get(reference, resolve))
-          : reference
+        const image =
+          typeof reference === 'string'
+            ? await new Promise((resolve) => page.objs.get(reference, resolve))
+            : reference
         if (!image?.data || !image.width || !image.height) continue
 
-        const channels = image.kind === pdfjs.ImageKind.RGB_24BPP
-          ? 3
-          : image.kind === pdfjs.ImageKind.RGBA_32BPP ? 4 : 0
+        const channels =
+          image.kind === pdfjs.ImageKind.RGB_24BPP
+            ? 3
+            : image.kind === pdfjs.ImageKind.RGBA_32BPP
+              ? 4
+              : 0
         if (!channels) continue
 
         const pngBuffer = await sharp(Buffer.from(image.data), {
           raw: { width: image.width, height: image.height, channels },
-        }).png().toBuffer()
+        })
+          .png()
+          .toBuffer()
         images.push({ buffer: pngBuffer, contentType: 'image/png' })
       }
     }
@@ -206,9 +285,10 @@ const extractCvData = async (absolutePath, mimeType) => {
       avatarAbsolutePath: extracted.avatarAbsolutePath,
       extractionStatus: !basicInformation.isLikelyCv
         ? 'failed'
-        : basicInformation.candidateName && (basicInformation.candidateEmail || basicInformation.candidatePhone)
-        ? 'completed'
-        : 'partial',
+        : basicInformation.candidateName &&
+            (basicInformation.candidateEmail || basicInformation.candidatePhone)
+          ? 'completed'
+          : 'partial',
     }
   } catch (error) {
     return {
@@ -227,8 +307,12 @@ const extractCvData = async (absolutePath, mimeType) => {
   }
 }
 
-const extractCvDocument = (absolutePath, mimeType) => mimeType === 'application/pdf'
-  ? extractPdf(absolutePath)
-  : extractDocx(absolutePath)
+const extractCvDocument = (absolutePath, mimeType) =>
+  mimeType === 'application/pdf' ? extractPdf(absolutePath) : extractDocx(absolutePath)
 
-module.exports = { extractBasicInformation, extractCareerSections, extractCvData, extractCvDocument }
+module.exports = {
+  extractBasicInformation,
+  extractCareerSections,
+  extractCvData,
+  extractCvDocument,
+}

@@ -25,23 +25,34 @@ const validQualityAssessment = {
 
 const validAiOutput = {
   targetRole: 'Kỹ sư phần mềm Full-stack',
-  recommendedSkills: [{ keyword: 'TypeScript', reason: 'Giúp kiểm soát kiểu dữ liệu an toàn hơn khi phát triển React.' }],
+  recommendedSkills: [
+    {
+      keyword: 'TypeScript',
+      reason: 'Giúp kiểm soát kiểu dữ liệu an toàn hơn khi phát triển React.',
+    },
+  ],
   objectiveRewrite: {
     currentStatus: 'Chưa có mục tiêu nghề nghiệp nổi bật.',
-    suggestedText: 'Phát triển sản phẩm web chất lượng cao với React và Node.js, tối ưu trải nghiệm người dùng và hiệu năng API.',
+    suggestedText:
+      'Phát triển sản phẩm web chất lượng cao với React và Node.js, tối ưu trải nghiệm người dùng và hiệu năng API.',
     rationale: 'Bám sát kỹ năng hiện có và nêu rõ giá trị đóng góp.',
   },
   experienceRewrites: [],
   educationSuggestion: {
     reason: 'Phần học vấn cần thể hiện rõ chuyên ngành và đồ án liên quan.',
-    actionableEdit: 'Bổ sung niên khóa, chuyên ngành Kỹ thuật phần mềm và tên đồ án tốt nghiệp.',
+    actionableEdit:
+      'Bổ sung niên khóa, chuyên ngành Kỹ thuật phần mềm và tên đồ án tốt nghiệp.',
   },
   presentationSuggestion: {
     reason: 'Thứ tự mục rõ ràng giúp nhà tuyển dụng nắm bắt trọng tâm nhanh hơn.',
-    actionableEdit: 'Sắp xếp theo thứ tự Tóm tắt -> Kỹ năng -> Kinh nghiệm -> Học vấn và căn lề đồng nhất.',
+    actionableEdit:
+      'Sắp xếp theo thứ tự Tóm tắt -> Kỹ năng -> Kinh nghiệm -> Học vấn và căn lề đồng nhất.',
   },
   warnings: {
-    missingContacts: ['Thiếu địa chỉ email liên hệ chuyên nghiệp.', 'Thiếu số điện thoại liên hệ trực tiếp.'],
+    missingContacts: [
+      'Thiếu địa chỉ email liên hệ chuyên nghiệp.',
+      'Thiếu số điện thoại liên hệ trực tiếp.',
+    ],
     spellingOrExpression: [],
     missingSections: ['Nên bổ sung phần Chứng chỉ nếu có.'],
   },
@@ -96,16 +107,26 @@ describe('Candidate CV improvement suggestion service (PB12)', () => {
 
     expect(dbQueried).to.equal(false)
     expect(capturedError.statusCode).to.equal(422)
-    expect(capturedError.message).to.equal('Câu hỏi này nằm ngoài phạm vi hỗ trợ của hệ thống.')
+    expect(capturedError.message).to.equal(
+      'Câu hỏi này nằm ngoài phạm vi hỗ trợ của hệ thống.',
+    )
   })
 
   it('audits missing contacts deterministically and filters false contact warnings when email exists', () => {
-    const cv = { candidateName: 'Trần Minh', candidateEmail: 'minh@example.com', candidatePhone: '' }
+    const cv = {
+      candidateName: 'Trần Minh',
+      candidateEmail: 'minh@example.com',
+      candidatePhone: '',
+    }
     const audit = buildContactAudit(cv)
 
     expect(audit.missingContactFields).to.deep.equal(['số điện thoại'])
     const merged = mergeContactWarnings(
-      ['Thiếu email liên hệ.', 'số điện thoại', 'Nên bổ sung liên kết GitHub hoặc LinkedIn.'],
+      [
+        'Thiếu email liên hệ.',
+        'số điện thoại',
+        'Nên bổ sung liên kết GitHub hoặc LinkedIn.',
+      ],
       audit,
     )
 
@@ -125,7 +146,12 @@ describe('Candidate CV improvement suggestion service (PB12)', () => {
     }
     const models = {
       CandidateCv: {
-        findOne: async () => ({ id: 5, userId: 10, extractionStatus: 'completed', analysisVersion: 2 }),
+        findOne: async () => ({
+          id: 5,
+          userId: 10,
+          extractionStatus: 'completed',
+          analysisVersion: 2,
+        }),
       },
       CvQualityAssessment: {
         findOne: async () => validQualityAssessment,
@@ -137,13 +163,22 @@ describe('Candidate CV improvement suggestion service (PB12)', () => {
 
     const result = await suggestCandidateCvImprovement(10, 5, {
       models,
-      improvementService: { suggest: async () => { aiCalls += 1; return validAiOutput } },
+      improvementService: {
+        suggest: async () => {
+          aiCalls += 1
+          return validAiOutput
+        },
+      },
     })
 
     expect(aiCalls).to.equal(0)
     expect(result.id).to.equal(9)
-    expect(result.educationSuggestion.actionableEdit).to.equal(validAiOutput.educationSuggestion.actionableEdit)
-    expect(result.presentationSuggestion.reason).to.equal(validAiOutput.presentationSuggestion.reason)
+    expect(result.educationSuggestion.actionableEdit).to.equal(
+      validAiOutput.educationSuggestion.actionableEdit,
+    )
+    expect(result.presentationSuggestion.reason).to.equal(
+      validAiOutput.presentationSuggestion.reason,
+    )
   })
 
   it('saves normalized AI suggestions with deterministic contact audit when force is true', async () => {
@@ -183,9 +218,15 @@ describe('Candidate CV improvement suggestion service (PB12)', () => {
       improvementService: { suggest: async () => validAiOutput },
     })
 
-    expect(savedValues.warnings.missingContacts).to.deep.equal(['Thiếu số điện thoại liên hệ trực tiếp.'])
-    expect(savedValues.educationSuggestion).to.deep.equal(validAiOutput.educationSuggestion)
-    expect(savedValues.presentationSuggestion).to.deep.equal(validAiOutput.presentationSuggestion)
+    expect(savedValues.warnings.missingContacts).to.deep.equal([
+      'Thiếu số điện thoại liên hệ trực tiếp.',
+    ])
+    expect(savedValues.educationSuggestion).to.deep.equal(
+      validAiOutput.educationSuggestion,
+    )
+    expect(savedValues.presentationSuggestion).to.deep.equal(
+      validAiOutput.presentationSuggestion,
+    )
     expect(result.id).to.equal(12)
     expect(result.disclaimer).to.include('AI')
   })
@@ -231,7 +272,15 @@ describe('Candidate CV improvement suggestion service (PB12)', () => {
       getJob: async (jobId) => ({
         id: jobId,
         data: queuedPayload,
-        returnvalue: savedValues ? { id: 15, ...validAiOutput, analysisVersion: 2, generatedAt: savedValues.generatedAt, disclaimer: 'AI' } : null,
+        returnvalue: savedValues
+          ? {
+              id: 15,
+              ...validAiOutput,
+              analysisVersion: 2,
+              generatedAt: savedValues.generatedAt,
+              disclaimer: 'AI',
+            }
+          : null,
         getState: async () => (savedValues ? 'completed' : 'active'),
       }),
     }
@@ -250,7 +299,10 @@ describe('Candidate CV improvement suggestion service (PB12)', () => {
       customRequest: 'Nhấn mạnh React',
     })
 
-    const processingStatus = await getCandidateCvImprovementStatus(10, 5, 'job-99', { cvQueue, models })
+    const processingStatus = await getCandidateCvImprovementStatus(10, 5, 'job-99', {
+      cvQueue,
+      models,
+    })
     expect(processingStatus.status).to.equal('processing')
 
     const workerResult = await processCandidateCvImprovement(queuedPayload, {
@@ -259,7 +311,10 @@ describe('Candidate CV improvement suggestion service (PB12)', () => {
     })
     expect(workerResult.id).to.equal(15)
 
-    const completedStatus = await getCandidateCvImprovementStatus(10, 5, 'job-99', { cvQueue, models })
+    const completedStatus = await getCandidateCvImprovementStatus(10, 5, 'job-99', {
+      cvQueue,
+      models,
+    })
     expect(completedStatus.status).to.equal('completed')
     expect(completedStatus.suggestion.id).to.equal(15)
   })

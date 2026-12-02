@@ -14,11 +14,7 @@ const navigationItems = [
 
 function Brand() {
   return (
-    <Link
-      className="brand"
-      to="/"
-      aria-label="TopCV - Trang chủ"
-    >
+    <Link className="brand" to="/" aria-label="TopCV - Trang chủ">
       <AppLogo tagline />
     </Link>
   )
@@ -27,11 +23,12 @@ function Brand() {
 export function SiteHeader() {
   const { user, isAuthenticated, logout } = useAuth()
 
-  const portalRoute = user?.role === ROLE.ADMIN
-    ? '/admin/dashboard'
-    : user?.role === ROLE.EMPLOYER
-      ? '/employer'
-      : '/candidate'
+  const portalRoute =
+    user?.role === ROLE.ADMIN
+      ? '/admin/dashboard'
+      : user?.role === ROLE.EMPLOYER
+        ? '/employer'
+        : '/candidate'
 
   return (
     <header className="site-header">
@@ -47,7 +44,10 @@ export function SiteHeader() {
         <div className="header-actions">
           {isAuthenticated && user ? (
             <div className="d-flex align-items-center gap-3">
-              <Link className="btn btn-outline-primary rounded-pill px-3 py-1 text-decoration-none" to={portalRoute}>
+              <Link
+                className="btn btn-outline-primary rounded-pill px-3 py-1 text-decoration-none"
+                to={portalRoute}
+              >
                 <i className="bi bi-speedometer2 me-1" /> Không gian làm việc
               </Link>
               <div className="d-flex align-items-center gap-2">

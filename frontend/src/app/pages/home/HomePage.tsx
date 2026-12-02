@@ -6,7 +6,9 @@ import './home-page.scss'
 function HomePage() {
   return (
     <div className="home-page">
-      <a className="skip-link" href="#main-content">Chuyển đến nội dung chính</a>
+      <a className="skip-link" href="#main-content">
+        Chuyển đến nội dung chính
+      </a>
       <SiteHeader />
       <main id="main-content">
         <HeroSection />

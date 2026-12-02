@@ -13,8 +13,16 @@ module.exports = {
       token_hash: { type: Sequelize.STRING(64), allowNull: false, unique: true },
       expires_at: { type: Sequelize.DATE, allowNull: false },
       used_at: { type: Sequelize.DATE, allowNull: true },
-      created_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
-      updated_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn('NOW') },
+      created_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
+      updated_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn('NOW'),
+      },
     })
     await queryInterface.addIndex('password_reset_tokens', ['user_id', 'expires_at'], {
       name: 'password_reset_tokens_user_expiry_idx',

@@ -17,10 +17,19 @@ const createClaudeCvAnalysisService = ({
 } = {}) => ({
   async analyze(cvText) {
     if (!client) {
-      throw new ApiError(503, 'Dịch vụ AI chưa được cấu hình. Vui lòng liên hệ quản trị viên.', 'AI_NOT_CONFIGURED')
+      throw new ApiError(
+        503,
+        'Dịch vụ AI chưa được cấu hình. Vui lòng liên hệ quản trị viên.',
+        'AI_NOT_CONFIGURED',
+      )
     }
     const content = String(cvText || '').trim()
-    if (!content) throw new ApiError(422, 'CV không có nội dung văn bản để AI phân tích.', 'CV_TEXT_EMPTY')
+    if (!content)
+      throw new ApiError(
+        422,
+        'CV không có nội dung văn bản để AI phân tích.',
+        'CV_TEXT_EMPTY',
+      )
 
     try {
       const message = await client.messages.create({
@@ -28,7 +37,12 @@ const createClaudeCvAnalysisService = ({
         max_tokens: 2500,
         temperature: 0,
         system: systemPrompt,
-        messages: [{ role: 'user', content: `<cv_content>\n${content.slice(0, maxCharacters)}\n</cv_content>` }],
+        messages: [
+          {
+            role: 'user',
+            content: `<cv_content>\n${content.slice(0, maxCharacters)}\n</cv_content>`,
+          },
+        ],
         output_config: { format: { type: 'json_schema', schema: cvAnalysisSchema } },
       })
       const textBlock = message.content.find((block) => block.type === 'text')
@@ -36,11 +50,19 @@ const createClaudeCvAnalysisService = ({
       return validateCvAnalysis(JSON.parse(textBlock.text))
     } catch (error) {
       if (error instanceof ApiError) throw error
-      throw new ApiError(503, 'AI chưa thể phân tích CV. Vui lòng thử lại sau.', 'CV_AI_ANALYSIS_FAILED')
+      throw new ApiError(
+        503,
+        'AI chưa thể phân tích CV. Vui lòng thử lại sau.',
+        'CV_AI_ANALYSIS_FAILED',
+      )
     }
   },
 })
 
 const claudeCvAnalysisService = createClaudeCvAnalysisService()
 
-module.exports = { createClaudeCvAnalysisService, claudeCvAnalysisService, cvAnalysisSchema }
+module.exports = {
+  createClaudeCvAnalysisService,
+  claudeCvAnalysisService,
+  cvAnalysisSchema,
+}

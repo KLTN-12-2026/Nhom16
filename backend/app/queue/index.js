@@ -14,4 +14,15 @@ const initQueue = () => {
   }
 }
 
-module.exports = { AI_JOBS, AI_QUEUE, CV_JOBS, CV_QUEUE, EMAIL_JOBS, EMAIL_QUEUE, createAiQueue, createCvQueue, createEmailQueue, initQueue }
+module.exports = {
+  AI_JOBS,
+  AI_QUEUE,
+  CV_JOBS,
+  CV_QUEUE,
+  EMAIL_JOBS,
+  EMAIL_QUEUE,
+  createAiQueue,
+  createCvQueue,
+  createEmailQueue,
+  initQueue,
+}

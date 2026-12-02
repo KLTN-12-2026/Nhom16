@@ -31,9 +31,21 @@ const getAdminUsers = async ({ page = 1, limit = 10, search = '', roleId, status
     where,
     include: [
       roleInclude,
-      { model: db.EmployerProfile, as: 'employerProfile', attributes: ['companyName', 'taxCode'] },
+      {
+        model: db.EmployerProfile,
+        as: 'employerProfile',
+        attributes: ['companyName', 'taxCode'],
+      },
     ],
-    attributes: ['id', 'email', 'fullName', 'status', 'emailVerifiedAt', 'lastLoginAt', 'createdAt'],
+    attributes: [
+      'id',
+      'email',
+      'fullName',
+      'status',
+      'emailVerifiedAt',
+      'lastLoginAt',
+      'createdAt',
+    ],
     distinct: true,
     order: [['id', 'ASC']],
     limit: parseInt(limit),
@@ -52,7 +64,11 @@ const getAdminUsers = async ({ page = 1, limit = 10, search = '', roleId, status
 const updateAdminUserStatus = async (targetUserId, { status, reason }, adminUser) => {
   const targetId = parseInt(targetUserId)
   if (targetId === adminUser.id && status !== 'ACTIVE') {
-    throw new ApiError(400, 'Quản trị viên không được tự khóa tài khoản của chính mình.', 'CANNOT_LOCK_SELF')
+    throw new ApiError(
+      400,
+      'Quản trị viên không được tự khóa tài khoản của chính mình.',
+      'CANNOT_LOCK_SELF',
+    )
   }
 
   const user = await db.User.findByPk(targetId)
@@ -99,4 +115,9 @@ const getAdminDashboardMetrics = async () => {
   }
 }
 
-module.exports = { getAdminUsers, updateAdminUserStatus, updateAdminUserRole, getAdminDashboardMetrics }
+module.exports = {
+  getAdminUsers,
+  updateAdminUserStatus,
+  updateAdminUserRole,
+  getAdminDashboardMetrics,
+}

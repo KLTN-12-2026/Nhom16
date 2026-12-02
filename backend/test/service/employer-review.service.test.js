@@ -15,7 +15,9 @@ describe('employer review service', () => {
       update: async (values) => Object.assign(profile, values),
     }
     const service = createEmployerReviewService({
-      database: { transaction: async (callback) => callback({ LOCK: { UPDATE: 'UPDATE' } }) },
+      database: {
+        transaction: async (callback) => callback({ LOCK: { UPDATE: 'UPDATE' } }),
+      },
       models: { EmployerProfile: { findByPk: async () => profile }, User: {} },
       emailQueue: { add: async (...args) => jobs.push(args) },
     })
@@ -33,12 +35,20 @@ describe('employer review service', () => {
 
   it('rejects an already reviewed profile without sending another email', async () => {
     const { jobs, service } = createFixture('VERIFIED')
-    await assert.rejects(service.review(7, { decision: 'REJECT', reason: 'Reason' }), (error) => error.statusCode === 409)
+    await assert.rejects(
+      service.review(7, { decision: 'REJECT', reason: 'Reason' }),
+      (error) => error.statusCode === 409,
+    )
     assert.equal(jobs.length, 0)
   })
 
   it('escapes submitted text in the rejection email', () => {
-    const email = createEmployerReviewEmail({ fullName: '<Admin>', companyName: 'Demo', verificationStatus: 'REJECTED', reason: '<script>' })
+    const email = createEmployerReviewEmail({
+      fullName: '<Admin>',
+      companyName: 'Demo',
+      verificationStatus: 'REJECTED',
+      reason: '<script>',
+    })
     assert.match(email.html, /&lt;script&gt;/)
     assert.doesNotMatch(email.html, /<script>/)
   })

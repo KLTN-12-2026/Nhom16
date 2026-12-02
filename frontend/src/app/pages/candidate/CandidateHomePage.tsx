@@ -9,9 +9,13 @@ export default function CandidateHomePage() {
         <div>
           <span className="eyebrow">Không gian tìm việc của bạn</span>
           <h1>Tìm cơ hội phù hợp với định hướng nghề nghiệp</h1>
-          <p>Cập nhật hồ sơ, quản lý CV và theo dõi các công việc bạn quan tâm tại một nơi.</p>
+          <p>
+            Cập nhật hồ sơ, quản lý CV và theo dõi các công việc bạn quan tâm tại một nơi.
+          </p>
         </div>
-        <Link className="btn btn-primary" to={ROUTE.CANDIDATE_JOBS}>Tìm việc ngay</Link>
+        <Link className="btn btn-primary" to={ROUTE.CANDIDATE_JOBS}>
+          Tìm việc ngay
+        </Link>
       </section>
       <section className="role-home__grid" aria-label="Lối tắt cho ứng viên">
         <Link to="/candidate/profile">

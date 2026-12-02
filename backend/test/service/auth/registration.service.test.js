@@ -56,7 +56,10 @@ describe('registration service', () => {
     })
     assert.equal('password' in result, false)
     assert.equal('passwordHash' in result, false)
-    assert.equal(calls.find(([name]) => name === 'createUser')[1].passwordHash, 'hashed-password')
+    assert.equal(
+      calls.find(([name]) => name === 'createUser')[1].passwordHash,
+      'hashed-password',
+    )
   })
 
   it('rejects duplicate email without creating a user', async () => {
@@ -68,7 +71,10 @@ describe('registration service', () => {
     const { dependencies } = createDependencies({ userRepository })
     const service = createRegistrationService(dependencies)
 
-    await assert.rejects(service.register(payload), (error) => error.statusCode === 409 && error.code === 'EMAIL_ALREADY_EXISTS')
+    await assert.rejects(
+      service.register(payload),
+      (error) => error.statusCode === 409 && error.code === 'EMAIL_ALREADY_EXISTS',
+    )
   })
 
   it('rejects administrator registration before external verification', async () => {

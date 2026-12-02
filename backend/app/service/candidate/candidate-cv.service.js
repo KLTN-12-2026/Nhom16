@@ -44,7 +44,10 @@ const toCandidateCv = (cv, qualityAssessment = null, improvementSuggestion = nul
 
 const resolveStoredPath = (storagePath, allowedRoot = cvRoot) => {
   const absolutePath = path.resolve(backendRoot, storagePath)
-  if (absolutePath !== allowedRoot && !absolutePath.startsWith(`${allowedRoot}${path.sep}`)) {
+  if (
+    absolutePath !== allowedRoot &&
+    !absolutePath.startsWith(`${allowedRoot}${path.sep}`)
+  ) {
     throw new ApiError(500, 'Đường dẫn CV không hợp lệ.', 'INVALID_CV_STORAGE_PATH')
   }
   return absolutePath
@@ -62,7 +65,12 @@ const pickCurrentByCv = (records, cvs, isValidFn) => {
   records.forEach((record) => {
     const cvId = String(record.candidateCvId)
     const cv = cvById.get(cvId)
-    if (cv && Number(record.analysisVersion) === Number(cv.analysisVersion) && isValidFn(record) && !currentByCv.has(cvId)) {
+    if (
+      cv &&
+      Number(record.analysisVersion) === Number(cv.analysisVersion) &&
+      isValidFn(record) &&
+      !currentByCv.has(cvId)
+    ) {
       currentByCv.set(cvId, record)
     }
   })
@@ -72,7 +80,10 @@ const pickCurrentByCv = (records, cvs, isValidFn) => {
 const listCandidateCvs = async (userId) => {
   const cvs = await db.CandidateCv.findAll({
     where: { userId },
-    order: [['isDefault', 'DESC'], ['createdAt', 'DESC']],
+    order: [
+      ['isDefault', 'DESC'],
+      ['createdAt', 'DESC'],
+    ],
   })
   if (!cvs.length) return []
 
@@ -80,21 +91,33 @@ const listCandidateCvs = async (userId) => {
   const [assessments, suggestions] = await Promise.all([
     db.CvQualityAssessment.findAll({
       where: { candidateCvId: cvIds },
-      order: [['analysisVersion', 'DESC'], ['assessedAt', 'DESC']],
+      order: [
+        ['analysisVersion', 'DESC'],
+        ['assessedAt', 'DESC'],
+      ],
     }),
     db.CvImprovementSuggestion.findAll({
       where: { candidateCvId: cvIds },
-      order: [['analysisVersion', 'DESC'], ['generatedAt', 'DESC']],
+      order: [
+        ['analysisVersion', 'DESC'],
+        ['generatedAt', 'DESC'],
+      ],
     }),
   ])
 
   const currentQualityByCv = pickCurrentByCv(assessments, cvs, isVietnameseCvQuality)
-  const currentSuggestionByCv = pickCurrentByCv(suggestions, cvs, isVietnameseCvImprovement)
-  return cvs.map((cv) => toCandidateCv(
-    cv,
-    currentQualityByCv.get(String(cv.id)),
-    currentSuggestionByCv.get(String(cv.id)),
-  ))
+  const currentSuggestionByCv = pickCurrentByCv(
+    suggestions,
+    cvs,
+    isVietnameseCvImprovement,
+  )
+  return cvs.map((cv) =>
+    toCandidateCv(
+      cv,
+      currentQualityByCv.get(String(cv.id)),
+      currentSuggestionByCv.get(String(cv.id)),
+    ),
+  )
 }
 
 const createCandidateCv = async (userId, file, displayName, cvQueue) => {
@@ -103,7 +126,11 @@ const createCandidateCv = async (userId, file, displayName, cvQueue) => {
   const normalizedDisplayName = displayName?.trim() || path.parse(file.originalname).name
   if (normalizedDisplayName.length > 180) {
     await fs.unlink(file.path).catch(() => undefined)
-    throw new ApiError(400, 'Tên CV không được vượt quá 180 ký tự.', 'INVALID_CV_DISPLAY_NAME')
+    throw new ApiError(
+      400,
+      'Tên CV không được vượt quá 180 ký tự.',
+      'INVALID_CV_DISPLAY_NAME',
+    )
   }
 
   const storagePath = path.relative(backendRoot, file.path)
@@ -111,17 +138,20 @@ const createCandidateCv = async (userId, file, displayName, cvQueue) => {
   try {
     cv = await db.sequelize.transaction(async (transaction) => {
       const existingCount = await db.CandidateCv.count({ where: { userId }, transaction })
-      return db.CandidateCv.create({
-        userId,
-        displayName: normalizedDisplayName,
-        originalName: file.originalname,
-        storedName: file.filename,
-        storagePath,
-        mimeType: file.mimetype,
-        sizeBytes: file.size,
-        isDefault: existingCount === 0,
-        extractionStatus: 'pending',
-      }, { transaction })
+      return db.CandidateCv.create(
+        {
+          userId,
+          displayName: normalizedDisplayName,
+          originalName: file.originalname,
+          storedName: file.filename,
+          storagePath,
+          mimeType: file.mimetype,
+          sizeBytes: file.size,
+          isDefault: existingCount === 0,
+          extractionStatus: 'pending',
+        },
+        { transaction },
+      )
     })
     await cvQueue.addExtraction(Number(cv.id))
     return toCandidateCv(cv)
@@ -138,16 +168,23 @@ const renameCandidateCv = async (userId, id, displayName) => {
   return toCandidateCv(cv)
 }
 
-const setDefaultCandidateCv = async (userId, id) => db.sequelize.transaction(async (transaction) => {
-  const cv = await findOwnedCv(userId, id, { transaction, lock: transaction.LOCK.UPDATE })
-  await db.CandidateCv.update({ isDefault: false }, { where: { userId }, transaction })
-  await cv.update({ isDefault: true }, { transaction })
-  return toCandidateCv(cv)
-})
+const setDefaultCandidateCv = async (userId, id) =>
+  db.sequelize.transaction(async (transaction) => {
+    const cv = await findOwnedCv(userId, id, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    })
+    await db.CandidateCv.update({ isDefault: false }, { where: { userId }, transaction })
+    await cv.update({ isDefault: true }, { transaction })
+    return toCandidateCv(cv)
+  })
 
 const deleteCandidateCv = async (userId, id) => {
   const deleted = await db.sequelize.transaction(async (transaction) => {
-    const cv = await findOwnedCv(userId, id, { transaction, lock: transaction.LOCK.UPDATE })
+    const cv = await findOwnedCv(userId, id, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    })
     const result = {
       path: resolveStoredPath(cv.storagePath),
       avatarPath: cv.avatarPath ? resolveStoredPath(cv.avatarPath, avatarRoot) : null,
@@ -188,7 +225,8 @@ const getCandidateCvDownload = async (userId, id) => {
 
 const getCandidateCvAvatar = async (userId, id) => {
   const cv = await findOwnedCv(userId, id)
-  if (!cv.avatarPath) throw new ApiError(404, 'CV không có ảnh đại diện.', 'CV_AVATAR_NOT_FOUND')
+  if (!cv.avatarPath)
+    throw new ApiError(404, 'CV không có ảnh đại diện.', 'CV_AVATAR_NOT_FOUND')
   return resolveStoredPath(cv.avatarPath, avatarRoot)
 }
 
@@ -203,7 +241,8 @@ const processCandidateCv = async (id) => {
     document = await extractCvDocument(absolutePath, cv.mimeType)
     extracted = await cvAnalysisService.analyze(document.text)
   } catch (error) {
-    if (document?.avatarAbsolutePath) await fs.unlink(document.avatarAbsolutePath).catch(() => undefined)
+    if (document?.avatarAbsolutePath)
+      await fs.unlink(document.avatarAbsolutePath).catch(() => undefined)
     await cv.update({
       extractionStatus: 'failed',
       analysisVersion: Number(cv.analysisVersion || 0) + 1,
@@ -212,8 +251,12 @@ const processCandidateCv = async (id) => {
     })
     throw error
   }
-  const avatarPath = document.avatarAbsolutePath ? path.relative(backendRoot, document.avatarAbsolutePath) : null
-  const previousAvatarPath = cv.avatarPath ? resolveStoredPath(cv.avatarPath, avatarRoot) : null
+  const avatarPath = document.avatarAbsolutePath
+    ? path.relative(backendRoot, document.avatarAbsolutePath)
+    : null
+  const previousAvatarPath = cv.avatarPath
+    ? resolveStoredPath(cv.avatarPath, avatarRoot)
+    : null
 
   try {
     await cv.update({
@@ -229,13 +272,15 @@ const processCandidateCv = async (id) => {
       avatarPath,
       extractionStatus: extracted.extractionStatus,
       analysisVersion: Number(cv.analysisVersion || 0) + 1,
-      analysisError: extracted.extractionStatus === 'failed'
-        ? 'Không thể đọc đủ nội dung để xác định đây là một CV hợp lệ.'
-        : null,
+      analysisError:
+        extracted.extractionStatus === 'failed'
+          ? 'Không thể đọc đủ nội dung để xác định đây là một CV hợp lệ.'
+          : null,
       analyzedAt: new Date(),
     })
   } catch (error) {
-    if (document.avatarAbsolutePath) await fs.unlink(document.avatarAbsolutePath).catch(() => undefined)
+    if (document.avatarAbsolutePath)
+      await fs.unlink(document.avatarAbsolutePath).catch(() => undefined)
     throw error
   }
 
