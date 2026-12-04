@@ -34,6 +34,7 @@ export interface CvJobComparison {
   explanation?: string
   errorMessage?: string
   comparedAt?: string
+  scoredAt?: string | null
   job?: { id: number; title: string; company: string; location: string }
   cv?: { id: number; displayName: string; headline?: string }
 }
@@ -62,6 +63,10 @@ export const requestCvJobComparisonApi = (cvId: number, jobId: number, force = f
   fetchApi<CvJobComparison>('/candidate/ai/job-comparisons', {
     method: 'POST',
     body: JSON.stringify({ cvId, jobId, force }),
+  })
+export const scoreCvJobComparisonApi = (id: number) =>
+  fetchApi<CvJobComparison>(`/candidate/ai/job-comparisons/${id}/score`, {
+    method: 'POST',
   })
 export const deleteCvJobComparisonApi = (id: number) =>
   fetchApi<{ id: number }>(`/candidate/ai/job-comparisons/${id}`, { method: 'DELETE' })

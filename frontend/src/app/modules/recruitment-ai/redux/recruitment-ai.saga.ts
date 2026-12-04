@@ -7,6 +7,7 @@ import {
   listJdAnalysesApi,
   requestCvJobComparisonApi,
   requestJdAnalysisApi,
+  scoreCvJobComparisonApi,
 } from '../../../apis/ai'
 import { ApiClientError } from '../../../apis/fetch-api'
 import { AI_ACTIONS } from './recruitment-ai.redux'
@@ -75,6 +76,14 @@ function* requestMatch(action: any): Generator<any, void, any> {
     yield put({ type: AI_ACTIONS.FAILED, payload: message(e) })
   }
 }
+function* scoreMatch(action: any): Generator<any, void, any> {
+  try {
+    const r = yield call(scoreCvJobComparisonApi, action.payload.id)
+    yield put({ type: AI_ACTIONS.MATCH_UPDATED, payload: r.data })
+  } catch (e) {
+    yield put({ type: AI_ACTIONS.FAILED, payload: message(e) })
+  }
+}
 function* deleteMatch(action: any): Generator<any, void, any> {
   try {
     const r = yield call(deleteCvJobComparisonApi, action.payload.id)
@@ -89,5 +98,6 @@ export function* recruitmentAiSaga() {
   yield takeLatest(AI_ACTIONS.JD_DELETE_REQUESTED, deleteJd)
   yield takeLatest(AI_ACTIONS.MATCH_LIST_REQUESTED, listMatches)
   yield takeLatest(AI_ACTIONS.MATCH_REQUESTED, requestMatch)
+  yield takeLatest(AI_ACTIONS.MATCH_SCORE_REQUESTED, scoreMatch)
   yield takeLatest(AI_ACTIONS.MATCH_DELETE_REQUESTED, deleteMatch)
 }

@@ -18,6 +18,7 @@ const {
   listCvJobComparisons,
   requestCvJobComparison,
   requestEmployerCvJobComparison,
+  scoreCvJobComparison,
 } = require('../../service/candidate/cv-job-comparison.service')
 const {
   validateComparisonRequest,
@@ -130,6 +131,13 @@ const initAiController = (app, { aiQueue }) => {
           }),
         )
         .catch(next),
+  )
+  candidate.post('/job-comparisons/:id/score', (req, res, next) =>
+    scoreCvJobComparison(req.user.id, req.params.id)
+      .then((data) =>
+        sendSuccess(res, { data, message: 'Đã chấm điểm mức độ phù hợp.' }),
+      )
+      .catch(next),
   )
   candidate.delete('/job-comparisons/:id', (req, res, next) =>
     deleteCvJobComparison(req.user.id, req.params.id)

@@ -103,17 +103,14 @@ export default function CandidateAiMatchPage() {
       selected.partialCriteria.length +
       selected.missingCriteria.length
     : 0
-  const matchScore =
-    selected?.matchScore ??
-    (total
-      ? Math.round(
-          ((selected!.metCriteria.length + selected!.partialCriteria.length * 0.5) /
-            total) *
-            100,
-        )
-      : null)
+  const matchScore = selected?.status === 'COMPLETED' ? selected.matchScore : null
+  const hasMatchScore = matchScore !== null
   const run = ({ cvId, jobId }: Form) =>
     dispatch(recruitmentAiActions.requestMatch(Number(cvId), Number(jobId), false))
+  const scoreResult = () => {
+    if (selected && selected.status === 'COMPLETED')
+      dispatch(recruitmentAiActions.scoreMatch(selected.id))
+  }
   const retry = () => {
     if (selected)
       dispatch(recruitmentAiActions.requestMatch(selected.cvId, selected.jobId, true))
@@ -286,32 +283,50 @@ export default function CandidateAiMatchPage() {
                   </p>
                 </div>
                 <div className="ai-match-result__tools">
-                  {selected.status === 'COMPLETED' && (
-                    <div className="ai-score-card">
-                      <span
-                        className="ai-score-card__ring"
-                        style={
-                          { '--match-score': `${matchScore ?? 0}%` } as CSSProperties
-                        }
-                      >
-                        <strong>{matchScore ?? 0}</strong>
-                        <small>/100</small>
-                      </span>
-                      <div className="ai-score-card__copy">
-                        <span>ĐIỂM PHÙ HỢP THAM KHẢO</span>
-                        <strong>
-                          {(matchScore ?? 0) >= 75
-                            ? 'Phù hợp tốt'
-                            : (matchScore ?? 0) >= 50
-                              ? 'Có tiềm năng'
-                              : 'Cần bổ sung'}
-                        </strong>
-                        <small>
-                          <b>{total}</b> tiêu chí đã kiểm chứng bằng dữ liệu CV
-                        </small>
+                  {selected.status === 'COMPLETED' &&
+                    (hasMatchScore ? (
+                      <div className="ai-score-card">
+                        <span
+                          className="ai-score-card__ring"
+                          style={
+                            { '--match-score': `${matchScore}%` } as CSSProperties
+                          }
+                        >
+                          <strong>{matchScore}</strong>
+                          <small>/100</small>
+                        </span>
+                        <div className="ai-score-card__copy">
+                          <span>ĐIỂM PHÙ HỢP THAM KHẢO</span>
+                          <strong>
+                            {matchScore >= 75
+                              ? 'Phù hợp tốt'
+                              : matchScore >= 50
+                                ? 'Có tiềm năng'
+                                : 'Cần bổ sung'}
+                          </strong>
+                          <small>
+                            <b>{total}</b> tiêu chí đã kiểm chứng bằng dữ liệu CV
+                          </small>
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    ) : (
+                      <button
+                        type="button"
+                        className="ai-score-trigger"
+                        onClick={scoreResult}
+                        disabled={ai.scoring || ai.processing}
+                      >
+                        <i
+                          className={`bi ${ai.scoring ? 'bi-arrow-repeat ai-spin' : 'bi-calculator-fill'}`}
+                        />
+                        <span>
+                          <strong>
+                            {ai.scoring ? 'Đang chấm điểm...' : 'Chấm điểm phù hợp'}
+                          </strong>
+                          <small>Tính điểm từ {total} tiêu chí đã đối chiếu</small>
+                        </span>
+                      </button>
+                    ))}
                   <div
                     className={`ai-delete-result ${confirmingDelete ? 'is-confirming' : ''}`}
                   >
@@ -364,17 +379,31 @@ export default function CandidateAiMatchPage() {
               )}
               {selected.status === 'COMPLETED' && (
                 <div className="ai-match-result__content">
-                  <div className="ai-score-note">
-                    <i className="bi bi-calculator" />
-                    <span>
-                      <strong>Cách tính minh bạch</strong>
-                      <small>
-                        Đáp ứng = 100% · Một phần = 50% · Còn thiếu = 0%. Điểm do backend
-                        tính, AI không tự chấm.
-                      </small>
-                    </span>
-                    <em>Chỉ dùng để tham khảo</em>
-                  </div>
+                  {hasMatchScore ? (
+                    <div className="ai-score-note">
+                      <i className="bi bi-calculator" />
+                      <span>
+                        <strong>Cách tính minh bạch</strong>
+                        <small>
+                          Đáp ứng = 100% · Một phần = 50% · Còn thiếu = 0%. Điểm do backend
+                          tính, AI không tự chấm.
+                        </small>
+                      </span>
+                      <em>Chỉ dùng để tham khảo</em>
+                    </div>
+                  ) : (
+                    <div className="ai-score-note is-pending">
+                      <i className="bi bi-info-circle" />
+                      <span>
+                        <strong>Đã hoàn tất đối chiếu CV & JD</strong>
+                        <small>
+                          Xem chi tiết các tiêu chí bên dưới, sau đó bấm nút{' '}
+                          <b>Chấm điểm phù hợp</b> để tính điểm mức độ phù hợp.
+                        </small>
+                      </span>
+                      <em>Chưa chấm điểm</em>
+                    </div>
+                  )}
                   <div className="ai-match-stats">
                     <article className="is-met">
                       <span>

@@ -19,7 +19,13 @@ const serialize = (row) =>
         explanation: row.explanation,
         errorMessage: row.errorMessage,
         comparedAt: row.comparedAt,
-        matchScore: row.status === 'COMPLETED' ? calculateMatchScore(row) : null,
+        matchScore:
+          row.status === 'COMPLETED' && row.scoredAt
+            ? row.matchScore !== null && row.matchScore !== undefined
+              ? Number(row.matchScore)
+              : calculateMatchScore(row)
+            : null,
+        scoredAt: row.scoredAt || null,
         job: row.job
           ? {
               id: Number(row.job.id),
@@ -126,6 +132,8 @@ const requestCvJobComparison = async (
       partialCriteria: null,
       missingCriteria: null,
       explanation: null,
+      matchScore: null,
+      scoredAt: null,
     })
   else
     row = await db.CvJobComparison.create({
@@ -166,6 +174,8 @@ const processCvJobComparison = async ({ comparisonId }) => {
       comparisonVersion: COMPARISON_VERSION,
       status: 'COMPLETED',
       comparedAt: new Date(),
+      matchScore: null,
+      scoredAt: null,
     })
     return serialize(row)
   } catch (error) {
@@ -203,6 +213,40 @@ const listCvJobComparisons = async (userId) => {
     limit: 20,
   })
   return rows.map(serialize)
+}
+
+const scoreCvJobComparison = async (userId, comparisonId) => {
+  const row = await db.CvJobComparison.findOne({
+    where: { id: comparisonId },
+    include: [
+      { model: db.CandidateCv, as: 'cv', where: { userId }, required: true },
+      { model: db.Job, as: 'job' },
+    ],
+  })
+  if (!row)
+    throw new ApiError(
+      404,
+      'Không tìm thấy kết quả đối chiếu thuộc tài khoản.',
+      'CV_JOB_COMPARISON_NOT_FOUND',
+    )
+  if (row.status !== 'COMPLETED')
+    throw new ApiError(
+      409,
+      'Cần hoàn tất so sánh CV với tin tuyển dụng trước khi chấm điểm phù hợp.',
+      'CV_JOB_COMPARISON_NOT_COMPLETED',
+    )
+  const score = calculateMatchScore(row)
+  if (score === null)
+    throw new ApiError(
+      422,
+      'Chưa có đủ tiêu chí để chấm điểm phù hợp.',
+      'CV_JOB_SCORE_UNAVAILABLE',
+    )
+  await row.update({
+    matchScore: score,
+    scoredAt: new Date(),
+  })
+  return serialize(row)
 }
 
 const deleteCvJobComparison = async (userId, comparisonId) => {
@@ -326,6 +370,8 @@ const requestEmployerCvJobComparison = async (
       partialCriteria: null,
       missingCriteria: null,
       explanation: null,
+      matchScore: null,
+      scoredAt: null,
     })
   } else {
     row = await db.CvJobComparison.create({
@@ -369,4 +415,5 @@ module.exports = {
   processCvJobComparison,
   requestCvJobComparison,
   requestEmployerCvJobComparison,
+  scoreCvJobComparison,
 }

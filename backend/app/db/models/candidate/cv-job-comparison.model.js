@@ -45,6 +45,13 @@ class CvJobComparison extends Model {
           field: 'error_message',
         },
         comparedAt: { type: DataTypes.DATE, allowNull: true, field: 'compared_at' },
+        matchScore: {
+          type: DataTypes.TINYINT.UNSIGNED,
+          allowNull: true,
+          defaultValue: null,
+          field: 'match_score',
+        },
+        scoredAt: { type: DataTypes.DATE, allowNull: true, field: 'scored_at' },
       },
       {
         tableName: 'cv_job_comparisons',
