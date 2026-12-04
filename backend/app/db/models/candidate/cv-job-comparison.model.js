@@ -20,6 +20,12 @@ class CvJobComparison extends Model {
           allowNull: false,
           field: 'cv_analysis_version',
         },
+        comparisonVersion: {
+          type: DataTypes.INTEGER.UNSIGNED,
+          allowNull: false,
+          defaultValue: 0,
+          field: 'comparison_version',
+        },
         status: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'PENDING' },
         metCriteria: { type: DataTypes.JSON, allowNull: true, field: 'met_criteria' },
         partialCriteria: {

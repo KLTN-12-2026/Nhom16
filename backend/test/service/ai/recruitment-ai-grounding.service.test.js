@@ -20,60 +20,49 @@ describe('Recruitment AI grounding and JD quality gates', () => {
     mandatoryRequirements: ['Có kinh nghiệm xây dựng REST API'],
   }
 
-  it('resolves criteria with direct technical evidence locally without calling the AI', async () => {
-    const result = await compareCvWithJob({
-      jd: { requiredSkills: ['Node.js', 'MySQL', 'Redis'] },
-      cv: { skills: ['NodeJS', 'JavaScript', 'MySQL', 'Redis'] },
-    })
-    expect(result.metCriteria.map((item) => item.criterion)).to.have.members([
-      'Redis',
-      'Node.js',
-      'MySQL',
-    ])
-    expect(result.partialCriteria).to.have.length(0)
-    expect(result.missingCriteria).to.have.length(0)
-    expect(result.explanation).to.be.a('string').and.not.empty
-  })
-
-  it('understands a generic requirement ("hệ quản trị CSDL") from a specific technology ("MySQL") without the AI', async () => {
-    const result = await compareCvWithJob({
-      jd: {
-        requiredSkills: [
-          'Thành thạo hệ quản trị CSDL',
-          'Framework frontend',
-          'Dịch vụ cloud',
-        ],
-      },
-      cv: { skills: ['Thành thạo MySQL', 'ReactJS', 'AWS'] },
-    })
-    expect(result.metCriteria).to.have.length(3)
-    expect(result.missingCriteria).to.have.length(0)
-  })
-
-  it('treats "A hoặc B" as met when the CV has either one', async () => {
-    const result = await compareCvWithJob({
-      jd: { requiredSkills: ['MySQL hoặc PostgreSQL', 'Docker'] },
-      cv: { skills: ['PostgreSQL', 'Docker'] },
-    })
-    expect(result.metCriteria).to.have.length(2)
-  })
-
-  it('does not accept a different specific technology as a full match', async () => {
-    const originalUrl = process.env.OLLAMA_BASE_URL
-    process.env.OLLAMA_BASE_URL = 'http://127.0.0.1:9'
-    try {
-      const result = await compareCvWithJob({
-        jd: { requiredSkills: ['PostgreSQL', 'Docker'] },
-        cv: { skills: ['MySQL', 'Docker'] },
-      }).catch(() => null)
-      if (result)
-        expect(result.metCriteria.map((item) => item.criterion)).to.not.include(
-          'PostgreSQL',
-        )
-    } finally {
-      if (originalUrl === undefined) delete process.env.OLLAMA_BASE_URL
-      else process.env.OLLAMA_BASE_URL = originalUrl
+  it('sends proficiency and generic database requirements with full CV context to the AI', async () => {
+    const cv = {
+      skills: ['Thành thạo MySQL'],
+      experience: ['Chưa từng sử dụng PostgreSQL'],
     }
+    const result = await compareCvWithJob(
+      {
+        cv,
+        jd: { requiredSkills: ['Thành thạo database', 'PostgreSQL'] },
+      },
+      async (schema, prompt, data) => {
+        expect(prompt).to.include('MySQL là một hệ quản trị database')
+        expect(prompt).to.include('Chiều ngược lại')
+        expect(data.cv.skills).to.deep.equal(cv.skills)
+        expect(data.cv.experience).to.deep.equal(cv.experience)
+        expect(data.criteria).to.have.length(2)
+        return {
+          classifications: [
+            { criterionId: 'criterion-1', status: 'met', evidence: 'Thành thạo MySQL' },
+            { criterionId: 'criterion-2', status: 'missing', evidence: '' },
+          ],
+          explanation: 'MySQL đáp ứng yêu cầu database chung.',
+        }
+      },
+    )
+    expect(result.metCriteria[0].criterion).to.equal('Thành thạo database')
+    expect(result.missingCriteria[0].criterion).to.equal('PostgreSQL')
+  })
+
+  it('preserves context beyond the first four experience items', async () => {
+    const experience = Array.from({ length: 8 }, (_, i) => 'Dự án ' + i)
+    experience.push('Thiết kế database MySQL cho hệ thống tuyển dụng')
+    await compareCvWithJob(
+      { cv: { experience }, jd: validJd },
+      async (schema, prompt, data) => {
+        expect(data.cv.experience).to.deep.equal(experience)
+        return {
+          classifications: [
+            { criterionId: data.criteria[0].id, status: 'missing', evidence: '' },
+          ],
+        }
+      },
+    )
   })
 
   it('rejects the garbage JD that previously produced a 77% match', () => {
@@ -221,58 +210,66 @@ describe('Recruitment AI grounding and JD quality gates', () => {
     expect(result.explanation).to.include('tiêu chí JD')
   })
 
-  it('does not let the model mark an explicitly listed CV skill as missing', () => {
+  it('preserves contextual missing judgments despite matching skill names', () => {
     const criteria = buildJdCriteria({
-      mandatoryRequirements: [
-        'Có kinh nghiệm Node.js và TypeScript',
-        'Có kinh nghiệm triển khai hệ thống thực tế',
-      ],
+      requiredSkills: ['Thành thạo database'],
+      experienceRequirements: ['3 năm Node.js'],
     })
     const result = normalizeComparisonResult(
-      { criteria: [{ id: criteria[0].id, status: 'missing', message: 'Không có.' }] },
+      {
+        classifications: criteria.map((item) => ({
+          criterionId: item.id,
+          status: 'missing',
+          evidence: '',
+        })),
+      },
       criteria,
-      { skills: ['Node.js', 'TypeScript'] },
+      { skills: ['Chưa biết database', 'Node.js'] },
     )
-    expect(result.missingCriteria.map((item) => item.criterion)).to.not.include(
-      criteria[0].text,
-    )
-    expect(result.metCriteria).to.have.length(1)
-    expect(result.metCriteria[0].evidence).to.include('node js')
+    expect(result.metCriteria).to.have.length(0)
+    expect(result.missingCriteria).to.have.length(2)
   })
 
-  it('understands common technical abbreviations instead of comparing words literally', () => {
+  it('preserves partial proficiency instead of promoting a technology mention', () => {
     const criteria = buildJdCriteria({
-      mandatoryRequirements: [
-        'Có kinh nghiệm JavaScript, TypeScript và Node.js',
-        'Có kinh nghiệm triển khai sản phẩm thực tế',
-      ],
+      requiredSkills: ['Thành thạo database', 'Docker'],
     })
     const result = normalizeComparisonResult(
-      { criteria: [{ id: criteria[0].id, status: 'missing', message: 'Không có.' }] },
+      {
+        classifications: [
+          {
+            criterionId: criteria[0].id,
+            status: 'partial',
+            evidence: 'MySQL',
+          },
+        ],
+      },
       criteria,
-      { skills: ['JS', 'TS', 'NodeJS'] },
+      { skills: ['MySQL'] },
     )
-    expect(result.missingCriteria.map((item) => item.criterion)).to.not.include(
-      criteria[0].text,
-    )
-    expect(result.metCriteria).to.have.length(1)
+    expect(result.partialCriteria).to.have.length(1)
+    expect(result.metCriteria).to.have.length(0)
   })
 
-  it('recognizes semantically equivalent REST API wording', () => {
-    const criteria = buildJdCriteria({
-      mandatoryRequirements: [
-        'Có kinh nghiệm xây dựng REST API',
-        'Có kinh nghiệm triển khai sản phẩm thực tế',
-      ],
-    })
-    const result = normalizeComparisonResult(
-      { criteria: [{ id: criteria[0].id, status: 'missing', message: 'Không có.' }] },
-      criteria,
-      { experience: ['Developed RESTful web services for a recruitment platform'] },
+  it('rejects invented evidence even when the criterion exists', () => {
+    const criteria = buildJdCriteria(validJd)
+    expect(() =>
+      normalizeComparisonResult(
+        {
+          classifications: [
+            {
+              criterionId: criteria[0].id,
+              status: 'met',
+              evidence: '5 năm Backend tại Google',
+            },
+          ],
+        },
+        criteria,
+        { skills: ['Node.js'] },
+      ),
     )
-    expect(result.missingCriteria.map((item) => item.criterion)).to.not.include(
-      criteria[0].text,
-    )
+      .to.throw()
+      .with.property('code', 'CV_JOB_COMPARISON_UNGROUNDED')
   })
 
   it('keeps relevant late CV evidence while removing unrelated content before AI inference', () => {

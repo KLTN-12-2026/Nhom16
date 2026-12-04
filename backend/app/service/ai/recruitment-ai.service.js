@@ -5,6 +5,7 @@ const {
   requestOllamaStructuredJson,
 } = require('./structured-ai-client.service')
 const { technicalAliases, conceptGroups } = require('./technical-aliases')
+const { comparisonPrompt, prepareComparisonCv } = require('./cv-job-context')
 
 const stringArray = {
   type: 'array',
@@ -44,7 +45,7 @@ const classification = {
   properties: {
     criterionId: { type: 'string', maxLength: 80 },
     status: { type: 'string', enum: ['met', 'partial', 'missing'] },
-    evidence: { type: 'string', maxLength: 100 },
+    evidence: { type: 'string', maxLength: 500 },
   },
 }
 const comparisonSchema = {
@@ -271,42 +272,6 @@ const aliasTermsFor = (value) => {
     ]),
   ]
 }
-const findDirectCvEvidence = (criterionText, cv) => {
-  if (!cv) return null
-  const cvItems = flattenStrings(cv)
-    .map((item) => ` ${normalizedKey(item)} `)
-    .filter((item) => item.trim())
-  const criterionKey = ` ${normalizedKey(flattenStrings(criterionText).join(' '))} `
-  const anyOf = / (hoac|or) /.test(criterionKey)
-  const specific = conceptsIn(criterionText)
-  // Yêu cầu nêu đích danh công nghệ thì đối chiếu công nghệ đó; yêu cầu chung chung thì đối chiếu theo nhóm.
-  const requiredConcepts = specific.length ? specific : groupsIn(criterionText)
-  const cvConcepts = new Set(specific.length ? conceptsIn(cv) : groupsIn(cv))
-  const conceptMatches = requiredConcepts.filter((concept) => cvConcepts.has(concept))
-  if (conceptMatches.length) {
-    return {
-      status:
-        anyOf || conceptMatches.length === requiredConcepts.length ? 'met' : 'partial',
-      evidence: `CV có bằng chứng tương đương: ${conceptMatches.slice(0, 4).join(', ')}.`,
-      source: 'concept',
-    }
-  }
-  const criterionTokens = [
-    ...new Set(
-      words(criterionText)
-        .map(normalizedKey)
-        .filter((token) => token.length >= 3 && !comparisonStopWords.has(token)),
-    ),
-  ]
-  const matches = criterionTokens.filter((token) =>
-    cvItems.some((item) => item.includes(` ${token} `)),
-  )
-  if (!matches.length) return null
-  return {
-    status: matches.length >= 2 ? 'met' : 'partial',
-    evidence: `CV có đề cập trực tiếp: ${matches.slice(0, 3).join(', ')}.`,
-  }
-}
 
 const compactCvForComparison = (cv, criteria) => {
   const relevanceTerms = [
@@ -381,13 +346,24 @@ const normalizeComparisonResult = (value, criteria, cv) => {
         )
       const evidence = String(item?.evidence || fallbackEvidence)
         .trim()
-        .slice(0, 220)
+        .slice(0, 500)
       if (!evidence)
         throw new ApiError(
           422,
           'AI chưa cung cấp bằng chứng cho tiêu chí đối chiếu.',
           'CV_JOB_COMPARISON_UNGROUNDED',
         )
+      if (cv && target !== result.missingCriteria) {
+        const quote = normalizedKey(evidence)
+        const grounded =
+          quote && flattenStrings(cv).some((text) => normalizedKey(text).includes(quote))
+        if (!grounded)
+          throw new ApiError(
+            422,
+            'Bằng chứng AI trả về không có trong CV. Vui lòng thử lại.',
+            'CV_JOB_COMPARISON_UNGROUNDED',
+          )
+      }
       classified.add(id)
       target.push({ criterion: allowed.get(id).text, evidence })
     })
@@ -420,14 +396,7 @@ const normalizeComparisonResult = (value, criteria, cv) => {
           'AI trả về trạng thái tiêu chí không hợp lệ.',
           'CV_JOB_COMPARISON_UNGROUNDED',
         )
-      const directEvidence = findDirectCvEvidence(
-        allowed.get(String(item?.criterionId || '').trim())?.text,
-        cv,
-      )
-      const normalizedItem =
-        directEvidence && item.status === 'missing'
-          ? { ...item, status: directEvidence.status, evidence: directEvidence.evidence }
-          : item
+      const normalizedItem = item
       addGroup(
         [normalizedItem],
         groups[normalizedItem.status],
@@ -546,47 +515,29 @@ const analyzeJobDescription = async (jobData) => {
   )
 }
 
-const compareCvWithJob = async ({ cv, jd }) => {
+const compareCvWithJob = async ({ cv, jd }, runRequest = request) => {
   const criteria = buildJdCriteria(jd)
-  // Tiêu chí có bằng chứng kỹ thuật trực tiếp trong CV (kể cả viết tắt như JS, NodeJS) được xác định cục bộ,
-  // không cần AI sinh lại: giảm số token đầu vào/đầu ra nên nhanh hơn rõ rệt trên máy chạy CPU.
-  const resolved = []
-  const pending = []
-  criteria.forEach((item) => {
-    const direct = findDirectCvEvidence(item.text, cv)
-    // Chỉ tiêu chí kỹ năng ngắn (vd "ReactJS") mới đủ để kết luận cục bộ; tiêu chí về số năm, vai trò hay mô tả
-    // (vd "3 năm kinh nghiệm ReactJS") cần AI đọc ngữ cảnh trong CV nên luôn được gửi đi.
-    const isPlainSkill =
-      ['required_skill', 'preferred_skill'].includes(item.type) &&
-      words(item.text).length <= 4
-    if (isPlainSkill && direct?.source === 'concept' && direct.status === 'met')
-      resolved.push({ criterion: item.text, evidence: direct.evidence })
-    else pending.push(item)
-  })
-  if (!pending.length) {
-    return {
-      metCriteria: resolved,
-      partialCriteria: [],
-      missingCriteria: [],
-      explanation: 'Tất cả tiêu chí JD đều có bằng chứng trực tiếp trong CV.',
-    }
-  }
-  const compactCv = compactCvForComparison(cv, pending)
-  const raw = await request(
+  const context = prepareComparisonCv(cv)
+  const raw = await runRequest(
     comparisonSchema,
-    'Đối chiếu CV với từng tiêu chí JD theo ngữ nghĩa, không chỉ khớp từng từ. Hiểu viết tắt kỹ thuật phổ biến như JS=JavaScript, TS=TypeScript, NodeJS=Node.js, RESTful=REST API và JWT=JSON Web Token; bỏ qua khác biệt hoa thường, dấu câu, thứ tự và cách trình bày. Dùng đúng criterionId, mỗi ID đúng một lần. status: met khi CV thực sự có bằng chứng trực tiếp đáp ứng đúng chuyên môn, kỹ năng hoặc số năm kinh nghiệm; partial nếu chỉ liên quan một phần; bắt buộc missing nếu CV không có thông tin hoặc khác chuyên ngành. Chỉ dùng dữ liệu CV, tuyệt đối không suy đoán hoặc tạo bằng chứng. evidence chỉ điền khi met hoặc partial (trích tối đa 8 từ từ CV); khi missing để evidence là chuỗi rỗng. Giải thích tối đa 20 từ. Không chấm điểm. Trả đúng JSON schema.',
-    { cv: compactCv, criteria: pending },
+    comparisonPrompt,
+    {
+      cv: context,
+      jobContext: {
+        title: jd.title || '',
+        summary: jd.summary || '',
+        responsibilities: jd.responsibilities || [],
+      },
+      criteria,
+    },
     {
       message: 'AI chưa thể so sánh CV với JD. Hãy kiểm tra cấu hình AI và thử lại.',
       code: 'CV_JOB_AI_UNAVAILABLE',
     },
-    { numPredict: 600, timeoutMs: 150000 },
+    { numPredict: 1600, timeoutMs: 150000 },
   )
-  const result = normalizeComparisonResult(raw, pending, cv)
-  result.metCriteria = [...resolved, ...result.metCriteria]
-  return result
+  return normalizeComparisonResult(raw, criteria, context)
 }
-
 module.exports = {
   analyzeJobDescription,
   assertMeaningfulJobSource,

@@ -2,6 +2,8 @@ const { db } = require('../../db')
 const { ApiError } = require('../../util')
 const { calculateMatchScore, compareCvWithJob } = require('../ai/recruitment-ai.service')
 
+const COMPARISON_VERSION = 1
+
 const serialize = (row) =>
   row
     ? {
@@ -35,20 +37,15 @@ const serialize = (row) =>
           : undefined,
       }
     : null
-const compactList = (value, maxItems = 12, maxLength = 500) =>
-  Array.isArray(value)
-    ? value
-        .slice(0, maxItems)
-        .map((item) => String(item).trim().slice(0, maxLength))
-        .filter(Boolean)
-    : []
+const compactList = (value) =>
+  Array.isArray(value) ? value.map((item) => String(item).trim()).filter(Boolean) : []
 const cvData = (cv) => ({
   headline: String(cv.headline || '').slice(0, 220),
-  education: compactList(cv.education, 6, 350),
-  experience: compactList(cv.experience, 8, 600),
-  skills: compactList(cv.skills, 20, 100),
-  certificates: compactList(cv.certificates, 8, 300),
-  projects: compactList(cv.projects, 8, 600),
+  education: compactList(cv.education),
+  experience: compactList(cv.experience),
+  skills: compactList(cv.skills),
+  certificates: compactList(cv.certificates),
+  projects: compactList(cv.projects),
 })
 const jdData = (jd) => ({
   title: jd.title,
@@ -114,7 +111,13 @@ const requestCvJobComparison = async (
       errorMessage: 'Phiên đối chiếu trước đã quá thời gian xử lý. Vui lòng thử lại.',
     })
   }
-  if (row && !force && row.status === 'COMPLETED') return serialize(row)
+  if (
+    row &&
+    !force &&
+    row.status === 'COMPLETED' &&
+    row.comparisonVersion === COMPARISON_VERSION
+  )
+    return serialize(row)
   if (row)
     await row.update({
       status: 'PENDING',
@@ -158,7 +161,12 @@ const processCvJobComparison = async ({ comparisonId }) => {
       cv: cvData(row.cv),
       jd: jdData(row.jdAnalysis),
     })
-    await row.update({ ...result, status: 'COMPLETED', comparedAt: new Date() })
+    await row.update({
+      ...result,
+      comparisonVersion: COMPARISON_VERSION,
+      status: 'COMPLETED',
+      comparedAt: new Date(),
+    })
     return serialize(row)
   } catch (error) {
     await row.update({ status: 'FAILED', errorMessage: error.message.slice(0, 500) })
@@ -303,7 +311,13 @@ const requestEmployerCvJobComparison = async (
       errorMessage: 'Phiên đối chiếu trước đã quá thời gian xử lý. Vui lòng thử lại.',
     })
   }
-  if (row && !force && row.status === 'COMPLETED') return serialize(row)
+  if (
+    row &&
+    !force &&
+    row.status === 'COMPLETED' &&
+    row.comparisonVersion === COMPARISON_VERSION
+  )
+    return serialize(row)
   if (row) {
     await row.update({
       status: 'PENDING',
