@@ -185,6 +185,17 @@ const deleteCandidateCv = async (userId, id) => {
       transaction,
       lock: transaction.LOCK.UPDATE,
     })
+    const applicationCount = await db.Application.count({
+      where: { candidateCvId: cv.id },
+      transaction,
+    })
+    if (applicationCount > 0) {
+      throw new ApiError(
+        409,
+        'CV này đã được dùng để ứng tuyển nên cần giữ lại trong hồ sơ đã nộp. Bạn có thể tải CV mới và đặt làm mặc định.',
+        'CV_USED_IN_APPLICATION',
+      )
+    }
     const result = {
       path: resolveStoredPath(cv.storagePath),
       avatarPath: cv.avatarPath ? resolveStoredPath(cv.avatarPath, avatarRoot) : null,

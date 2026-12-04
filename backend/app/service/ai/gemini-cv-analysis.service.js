@@ -9,6 +9,7 @@ Phân loại đúng theo tiêu đề và ngữ nghĩa của từng phần trong 
 - certificates chỉ chứa chứng chỉ/chứng nhận thực sự (ví dụ TOEIC, IELTS, AWS Certified). Không đưa tên dự án, website, ứng dụng, team project hoặc URL GitHub vào certificates.
 - projects chứa tên dự án, mô tả sản phẩm, công nghệ dự án và liên kết GitHub/repository.
 - experience chỉ chứa kinh nghiệm làm việc; education chỉ chứa học vấn; skills chỉ chứa kỹ năng/công nghệ.
+- Trong skills phải giữ nguyên cụm mô tả kỹ năng cùng mức độ và phạm vi trong nguồn, ví dụ “Thành thạo MySQL: thiết kế bảng và viết truy vấn”. Không rút thành tên “MySQL”, không bỏ phủ định như “chưa biết”, “cơ bản”, số năm hoặc phạm vi sử dụng. Không tự nâng mức độ kỹ năng.
 Một nội dung không được lặp lại ở nhiều nhóm. Không chắc trường nào thì bỏ trống thay vì đoán.
 Trả đúng JSON Schema. Trường không có dữ liệu phải là null hoặc mảng rỗng. Không chấm điểm hay quyết định tuyển dụng.`
 
