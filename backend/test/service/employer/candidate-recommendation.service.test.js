@@ -350,7 +350,17 @@ describe('Employer candidate recommendations (PB19)', () => {
       })
       const fetched = await getEmployerCvJobComparison(2, { cvId: 21, jobId: 10 })
       expect(fetched.status).to.equal('COMPLETED')
-      expect(fetched.matchScore).to.equal(100)
+      expect(fetched.matchScore).to.equal(null)
+      expect(fetched.scoredAt).to.equal(null)
+
+      const completed = await db.CvJobComparison.findOne()
+      db.CvJobComparison.findOne = async () => ({
+        ...completed,
+        matchScore: 100,
+        scoredAt: new Date(),
+      })
+      const scored = await getEmployerCvJobComparison(2, { cvId: 21, jobId: 10 })
+      expect(scored.matchScore).to.equal(100)
     })
   })
 })
