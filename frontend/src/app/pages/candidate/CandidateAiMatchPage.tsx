@@ -46,10 +46,16 @@ const CriteriaColumn = ({
         items.map((item, index) => (
           <article key={`${item.criterion}-${index}`}>
             <strong>{item.criterion}</strong>
-            <p>
-              <i className="bi bi-quote" />
-              {item.evidence}
-            </p>
+            <div className="ai-criteria__evidence">
+              <small>
+                {tone === 'missing' ? 'Kết quả đối chiếu' : 'Trích từ CV của bạn'}
+              </small>
+              {tone === 'missing' ? (
+                <p>{item.evidence}</p>
+              ) : (
+                <blockquote>{item.evidence}</blockquote>
+              )}
+            </div>
           </article>
         ))
       ) : (
@@ -288,9 +294,7 @@ export default function CandidateAiMatchPage() {
                       <div className="ai-score-card">
                         <span
                           className="ai-score-card__ring"
-                          style={
-                            { '--match-score': `${matchScore}%` } as CSSProperties
-                          }
+                          style={{ '--match-score': `${matchScore}%` } as CSSProperties}
                         >
                           <strong>{matchScore}</strong>
                           <small>/100</small>
@@ -385,8 +389,8 @@ export default function CandidateAiMatchPage() {
                       <span>
                         <strong>Cách tính minh bạch</strong>
                         <small>
-                          Đáp ứng = 100% · Một phần = 50% · Còn thiếu = 0%. Điểm do backend
-                          tính, AI không tự chấm.
+                          Đáp ứng = 100% · Một phần = 50% · Còn thiếu = 0%. Điểm do
+                          backend tính, AI không tự chấm.
                         </small>
                       </span>
                       <em>Chỉ dùng để tham khảo</em>

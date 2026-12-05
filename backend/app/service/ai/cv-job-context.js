@@ -6,7 +6,8 @@ Hiểu viết tắt và cách diễn đạt tương đương (JS/JavaScript, TS/
 Đọc mức độ, phủ định, thời gian và vai trò trong cùng ngữ cảnh. “Chưa biết MySQL” không phải bằng chứng biết MySQL. Liệt kê MySQL đơn thuần chưa chứng minh “thành thạo”, chỉ partial nếu có liên quan. Dự án học tập không tự động là số năm kinh nghiệm làm việc; không suy ra số năm từ tên kỹ năng hoặc thời gian học đại học. Không cộng chồng thời gian công việc trùng nhau.
 met khi bằng chứng đáp ứng đầy đủ tiêu chí; partial khi có bằng chứng liên quan nhưng thiếu mức độ, thời gian hoặc một phần yêu cầu; missing khi không có bằng chứng hoặc bằng chứng phủ định.
 Khi JD nêu nhóm kỹ năng chung và CV nêu công nghệ cụ thể tương ứng, ưu tiên nguồn thuộc section skills ghi rõ công nghệ và mức độ. Trong explanation giải thích cụ thể quan hệ đó, ví dụ “MySQL trong CV thuộc nhóm cơ sở dữ liệu JD yêu cầu”.
-cv là danh sách các nguồn {id, section, text}. Đọc text theo section để hiểu ngữ cảnh. Với met/partial, trả evidenceIds gồm 1 đến 3 id nguồn thực sự chứng minh kết luận. Có thể chọn nhiều nguồn để kết hợp kỹ năng và dự án. Chỉ chọn id có trong cv, không tự viết lại câu bằng chứng. Với missing, evidenceIds là mảng rỗng. Không coi các mục khác nhau là cùng công việc hoặc cùng khoảng thời gian khi nguồn không nói vậy. explanation viết tiếng Việt cho người dùng, gọi tên kỹ năng và ngữ cảnh thay vì ghi mã cv-1, cv-2 hay criterionId; nêu giới hạn nếu có. Trả JSON theo schema.`
+cv là danh sách các nguồn {id, section, text, context?}. Các kỹ năng trong cùng một dòng được tách thành đoạn nhỏ; context giữ nguyên dòng gốc. Phải đọc context để hiểu mức độ, phủ định và quan hệ giữa các đoạn; không suy ra thành thạo chỉ từ text khi context nói chưa biết hoặc mới học.
+Với met/partial, trả evidenceIds gồm 1 đến 3 id nguồn thực sự chứng minh kết luận. Chọn ít đoạn nhất đủ chứng minh tiêu chí, không chọn thêm JS/Node.js khi tiêu chí chỉ yêu cầu cơ sở dữ liệu. Có thể chọn nhiều nguồn nếu tiêu chí cần kết hợp kỹ năng và dự án. Chỉ chọn id có trong cv, không tự viết lại câu bằng chứng. Với missing, evidenceIds là mảng rỗng. Không coi các mục khác nhau là cùng công việc hoặc cùng khoảng thời gian khi nguồn không nói vậy. explanation viết tiếng Việt cho người dùng, gọi tên kỹ năng và ngữ cảnh thay vì ghi mã cv-1, cv-2 hay criterionId; nêu giới hạn nếu có. Trả JSON theo schema.`
 
 const prepareComparisonCv = (cv) =>
   Object.fromEntries(
@@ -24,7 +25,19 @@ const buildCvEvidenceSources = (cv) => {
       const text = JSON.stringify(value)
       sources.push({ id: `cv-${sources.length + 1}`, section, text })
     } else if (typeof value === 'string' && value.trim()) {
-      sources.push({ id: `cv-${sources.length + 1}`, section, text: value.trim() })
+      const context = value.trim()
+      const fragments = section === 'skills' ? context.split(/[,;\n]+/u) : [context]
+      fragments
+        .map((text) => text.trim())
+        .filter(Boolean)
+        .forEach((text) => {
+          sources.push({
+            id: `cv-${sources.length + 1}`,
+            section,
+            text,
+            ...(fragments.length > 1 ? { context } : {}),
+          })
+        })
     }
   }
   Object.entries(prepareComparisonCv(cv)).forEach(([section, value]) =>

@@ -46,10 +46,16 @@ const CriteriaColumn = ({
         items.map((item, index) => (
           <article key={`${item.criterion}-${index}`}>
             <strong>{item.criterion}</strong>
-            <p>
-              <i className="bi bi-quote" />
-              {item.evidence}
-            </p>
+            <div className="ai-criteria__evidence">
+              <small>
+                {tone === 'missing' ? 'Kết quả đối chiếu' : 'Trích từ CV ứng viên'}
+              </small>
+              {tone === 'missing' ? (
+                <p>{item.evidence}</p>
+              ) : (
+                <blockquote>{item.evidence}</blockquote>
+              )}
+            </div>
           </article>
         ))
       ) : (

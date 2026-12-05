@@ -1,4 +1,5 @@
 const { expect } = require('chai')
+const { buildCvEvidenceSources } = require('../../../app/service/ai/cv-job-context')
 
 const {
   assertMeaningfulJobSource,
@@ -11,6 +12,40 @@ const {
 } = require('../../../app/service/ai/recruitment-ai.service')
 
 describe('Recruitment AI grounding and JD quality gates', () => {
+  it('separates a mixed skill line while retaining its original context', () => {
+    const line = 'Thành thạo : MySQL , JavaScript, Node.js, Express; xây dựng REST API'
+    const sources = buildCvEvidenceSources({ skills: [line] })
+    expect(sources.map((source) => source.text)).to.deep.equal([
+      'Thành thạo : MySQL',
+      'JavaScript',
+      'Node.js',
+      'Express',
+      'xây dựng REST API',
+    ])
+    expect(sources.every((source) => source.context === line)).to.equal(true)
+    const criteria = [{ id: 'criterion-1', text: 'Thành thạo cơ sở dữ liệu' }]
+    const result = normalizeComparisonResult(
+      {
+        classifications: [
+          {
+            criterionId: 'criterion-1',
+            status: 'met',
+            evidenceIds: [sources[0].id],
+          },
+        ],
+      },
+      criteria,
+      { skills: [line] },
+    )
+    expect(result.metCriteria[0].evidence).to.equal('Thành thạo : MySQL')
+    expect(result.metCriteria[0].evidence).not.to.include('JavaScript')
+  })
+
+  it('retains negation when splitting skills from the same line', () => {
+    const sources = buildCvEvidenceSources({ skills: ['Chưa biết MySQL, PostgreSQL'] })
+    expect(sources[1].text).to.equal('PostgreSQL')
+    expect(sources[1].context).to.equal('Chưa biết MySQL, PostgreSQL')
+  })
   const validJd = {
     responsibilities: ['Phát triển API REST bằng Node.js'],
     requiredSkills: ['Node.js', 'MySQL'],
