@@ -5,7 +5,11 @@ const {
   requestOllamaStructuredJson,
 } = require('./structured-ai-client.service')
 const { technicalAliases, conceptGroups } = require('./technical-aliases')
-const { comparisonPrompt, prepareComparisonCv } = require('./cv-job-context')
+const {
+  comparisonPrompt,
+  prepareComparisonCv,
+  buildCvEvidenceSources,
+} = require('./cv-job-context')
 
 const stringArray = {
   type: 'array',
@@ -41,11 +45,11 @@ const jdSchema = {
 const classification = {
   type: 'object',
   additionalProperties: false,
-  required: ['criterionId', 'status', 'evidence'],
+  required: ['criterionId', 'status', 'evidenceIds'],
   properties: {
     criterionId: { type: 'string', maxLength: 80 },
     status: { type: 'string', enum: ['met', 'partial', 'missing'] },
-    evidence: { type: 'string', maxLength: 500 },
+    evidenceIds: { type: 'array', maxItems: 3, items: { type: 'string' } },
   },
 }
 const comparisonSchema = {
@@ -324,6 +328,9 @@ const compactCvForComparison = (cv, criteria) => {
   return compact(cv) || {}
 }
 const normalizeComparisonResult = (value, criteria, cv) => {
+  const evidenceSources = new Map(
+    buildCvEvidenceSources(cv).map((source) => [source.id, source]),
+  )
   const allowed = new Map(criteria.map((item) => [item.id, item]))
   const classified = new Set()
   const result = {
@@ -344,16 +351,37 @@ const normalizeComparisonResult = (value, criteria, cv) => {
           'AI đã trả về tiêu chí không thuộc JD hoặc bị lặp giữa các nhóm.',
           'CV_JOB_COMPARISON_UNGROUNDED',
         )
-      const evidence = String(item?.evidence || fallbackEvidence)
+      let evidence = String(item?.evidence || fallbackEvidence)
         .trim()
         .slice(0, 500)
+      if (item.evidenceIds !== undefined) {
+        const ids = item.evidenceIds
+        const isMissing = target === result.missingCriteria
+        if (
+          !Array.isArray(ids) ||
+          ids.length > 3 ||
+          (!isMissing && ids.length === 0) ||
+          (isMissing && ids.length !== 0) ||
+          new Set(ids).size !== ids.length ||
+          ids.some((id) => !evidenceSources.has(id))
+        ) {
+          throw new ApiError(
+            422,
+            'AI trả về mã bằng chứng CV không hợp lệ. Vui lòng thử lại.',
+            'CV_JOB_COMPARISON_UNGROUNDED',
+          )
+        }
+        evidence = isMissing
+          ? fallbackEvidence
+          : ids.map((id) => evidenceSources.get(id).text).join('\n\n')
+      }
       if (!evidence)
         throw new ApiError(
           422,
           'AI chưa cung cấp bằng chứng cho tiêu chí đối chiếu.',
           'CV_JOB_COMPARISON_UNGROUNDED',
         )
-      if (cv && target !== result.missingCriteria) {
+      if (cv && item.evidenceIds === undefined && target !== result.missingCriteria) {
         const quote = normalizedKey(evidence)
         const grounded =
           quote && flattenStrings(cv).some((text) => normalizedKey(text).includes(quote))
@@ -518,11 +546,41 @@ const analyzeJobDescription = async (jobData) => {
 const compareCvWithJob = async ({ cv, jd }, runRequest = request) => {
   const criteria = buildJdCriteria(jd)
   const context = prepareComparisonCv(cv)
+  const sources = buildCvEvidenceSources(context)
+  if (!sources.length) {
+    throw new ApiError(
+      422,
+      'CV chưa có dữ liệu để đối chiếu. Vui lòng phân tích lại CV.',
+      'CV_COMPARISON_SOURCE_EMPTY',
+    )
+  }
+  const schema = {
+    ...comparisonSchema,
+    properties: {
+      ...comparisonSchema.properties,
+      classifications: {
+        ...comparisonSchema.properties.classifications,
+        minItems: criteria.length,
+        maxItems: criteria.length,
+        items: {
+          ...classification,
+          properties: {
+            ...classification.properties,
+            criterionId: { type: 'string', enum: criteria.map((item) => item.id) },
+            evidenceIds: {
+              ...classification.properties.evidenceIds,
+              items: { type: 'string', enum: sources.map((source) => source.id) },
+            },
+          },
+        },
+      },
+    },
+  }
   const raw = await runRequest(
-    comparisonSchema,
+    schema,
     comparisonPrompt,
     {
-      cv: context,
+      cv: sources,
       jobContext: {
         title: jd.title || '',
         summary: jd.summary || '',

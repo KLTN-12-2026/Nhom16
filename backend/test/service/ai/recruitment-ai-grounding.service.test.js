@@ -33,13 +33,28 @@ describe('Recruitment AI grounding and JD quality gates', () => {
       async (schema, prompt, data) => {
         expect(prompt).to.include('MySQL là một hệ quản trị database')
         expect(prompt).to.include('Chiều ngược lại')
-        expect(data.cv.skills).to.deep.equal(cv.skills)
-        expect(data.cv.experience).to.deep.equal(cv.experience)
+        expect(
+          data.cv
+            .filter((source) => source.section === 'skills')
+            .map((source) => source.text),
+        ).to.deep.equal(cv.skills)
+        expect(
+          data.cv
+            .filter((source) => source.section === 'experience')
+            .map((source) => source.text),
+        ).to.deep.equal(cv.experience)
         expect(data.criteria).to.have.length(2)
+        expect(
+          schema.properties.classifications.items.properties.evidenceIds.items.enum,
+        ).to.deep.equal(data.cv.map((source) => source.id))
         return {
           classifications: [
-            { criterionId: 'criterion-1', status: 'met', evidence: 'Thành thạo MySQL' },
-            { criterionId: 'criterion-2', status: 'missing', evidence: '' },
+            {
+              criterionId: 'criterion-1',
+              status: 'met',
+              evidenceIds: [data.cv.find((source) => source.section === 'skills').id],
+            },
+            { criterionId: 'criterion-2', status: 'missing', evidenceIds: [] },
           ],
           explanation: 'MySQL đáp ứng yêu cầu database chung.',
         }
@@ -55,7 +70,11 @@ describe('Recruitment AI grounding and JD quality gates', () => {
     await compareCvWithJob(
       { cv: { experience }, jd: validJd },
       async (schema, prompt, data) => {
-        expect(data.cv.experience).to.deep.equal(experience)
+        expect(
+          data.cv
+            .filter((source) => source.section === 'experience')
+            .map((source) => source.text),
+        ).to.deep.equal(experience)
         return {
           classifications: [
             { criterionId: data.criteria[0].id, status: 'missing', evidence: '' },
@@ -270,6 +289,106 @@ describe('Recruitment AI grounding and JD quality gates', () => {
     )
       .to.throw()
       .with.property('code', 'CV_JOB_COMPARISON_UNGROUNDED')
+  })
+
+  it('resolves multiple source IDs into original CV text without generated quotations', () => {
+    const criteria = buildJdCriteria(validJd)
+    const cv = {
+      skills: ['Thành thạo MySQL: thiết kế bảng và truy vấn'],
+      projects: ['Built RESTful APIs using Node.js.'],
+    }
+    const result = normalizeComparisonResult(
+      {
+        classifications: [
+          {
+            criterionId: criteria[0].id,
+            status: 'met',
+            evidenceIds: ['cv-1', 'cv-2'],
+          },
+        ],
+      },
+      criteria,
+      cv,
+    )
+    expect(result.metCriteria[0].evidence).to.equal(
+      cv.skills[0] + '\n\n' + cv.projects[0],
+    )
+  })
+
+  for (const ids of [[], ['invented-id'], ['cv-1', 'cv-1']]) {
+    it(`rejects invalid source references ${JSON.stringify(ids)}`, () => {
+      const criteria = buildJdCriteria(validJd)
+      expect(() =>
+        normalizeComparisonResult(
+          {
+            classifications: [
+              {
+                criterionId: criteria[0].id,
+                status: 'met',
+                evidenceIds: ids,
+              },
+            ],
+          },
+          criteria,
+          { skills: ['MySQL'] },
+        ),
+      )
+        .to.throw()
+        .with.property('code', 'CV_JOB_COMPARISON_UNGROUNDED')
+    })
+  }
+
+  it('preserves a negative source and the AI missing judgment', () => {
+    const criteria = buildJdCriteria(validJd)
+    const result = normalizeComparisonResult(
+      {
+        classifications: [
+          {
+            criterionId: criteria[0].id,
+            status: 'missing',
+            evidenceIds: [],
+          },
+        ],
+      },
+      criteria,
+      { skills: ['Chưa từng sử dụng MySQL'] },
+    )
+    expect(result.metCriteria).to.have.length(0)
+    expect(result.missingCriteria).to.have.length(criteria.length)
+  })
+
+  it('rejects missing results that cite a positive evidence source', () => {
+    const criteria = buildJdCriteria(validJd)
+    expect(() =>
+      normalizeComparisonResult(
+        {
+          classifications: [
+            {
+              criterionId: criteria[0].id,
+              status: 'missing',
+              evidenceIds: ['cv-1'],
+            },
+          ],
+        },
+        criteria,
+        { skills: ['MySQL'] },
+      ),
+    )
+      .to.throw()
+      .with.property('code', 'CV_JOB_COMPARISON_UNGROUNDED')
+  })
+
+  it('rejects a CV with no extracted content before calling the model', async () => {
+    let called = false
+    try {
+      await compareCvWithJob({ cv: {}, jd: validJd }, async () => {
+        called = true
+      })
+      expect.fail('Expected an empty CV error')
+    } catch (error) {
+      expect(error.code).to.equal('CV_COMPARISON_SOURCE_EMPTY')
+    }
+    expect(called).to.equal(false)
   })
 
   it('keeps relevant late CV evidence while removing unrelated content before AI inference', () => {

@@ -2,7 +2,7 @@ const { db } = require('../../db')
 const { ApiError } = require('../../util')
 const { calculateMatchScore, compareCvWithJob } = require('../ai/recruitment-ai.service')
 
-const COMPARISON_VERSION = 2
+const COMPARISON_VERSION = 3
 
 const serialize = (row) =>
   row
