@@ -1,3 +1,4 @@
+const { COMPARISON_VERSION } = require('../../../app/service/ai/cv-job-context')
 const { expect } = require('chai')
 
 const { db } = require('../../../app/db')
@@ -126,7 +127,9 @@ describe('Employer candidate recommendations (PB19)', () => {
 
       expect(result.matchScore).to.be.at.least(60)
       expect(result.matchedCriteria).to.include.members(['Node.js', 'MySQL'])
-      expect(result.missingCriteria.some((item) => item.includes('Redis'))).to.equal(true)
+      expect(result.missingCriteria.some((item) => item.includes('Redis'))).to.equal(
+        true,
+      )
       expect(result.isFavorite).to.equal(true)
       expect(result.application.profileUrl).to.equal(
         '/employer/applications?candidateId=3',
@@ -139,6 +142,7 @@ describe('Employer candidate recommendations (PB19)', () => {
     it('uses fresh CvJobComparison and automatically recomputes when CV or JD version changes', () => {
       const app = buildApplication()
       const comparison = {
+        comparisonVersion: COMPARISON_VERSION,
         id: 88,
         status: 'COMPLETED',
         cvAnalysisVersion: 1,
@@ -262,7 +266,9 @@ describe('Employer candidate recommendations (PB19)', () => {
       db.FavoriteCandidate.findAll = async () => [{ candidateId: 3 }]
       db.CvJobComparison.findAll = async () => []
 
-      const ranked = await getEmployerCandidateRecommendations(2, { jobId: 10 })
+      const ranked = await getEmployerCandidateRecommendations(2, {
+        jobId: 10,
+      })
       expect(ranked.recommendations).to.have.length(2)
       expect(ranked.recommendations[0].rank).to.equal(1)
       expect(ranked.recommendations[0].candidate.id).to.equal(3)
@@ -348,7 +354,10 @@ describe('Employer candidate recommendations (PB19)', () => {
         missingCriteria: [],
         explanation: 'Phù hợp tốt với JD.',
       })
-      const fetched = await getEmployerCvJobComparison(2, { cvId: 21, jobId: 10 })
+      const fetched = await getEmployerCvJobComparison(2, {
+        cvId: 21,
+        jobId: 10,
+      })
       expect(fetched.status).to.equal('COMPLETED')
       expect(fetched.matchScore).to.equal(null)
       expect(fetched.scoredAt).to.equal(null)
@@ -359,8 +368,90 @@ describe('Employer candidate recommendations (PB19)', () => {
         matchScore: 100,
         scoredAt: new Date(),
       })
-      const scored = await getEmployerCvJobComparison(2, { cvId: 21, jobId: 10 })
+      const scored = await getEmployerCvJobComparison(2, {
+        cvId: 21,
+        jobId: 10,
+      })
       expect(scored.matchScore).to.equal(100)
     })
+  })
+})
+
+describe('Employer semantic comparison consistency', () => {
+  const {
+    buildEffectiveCandidateCv,
+  } = require('../../../app/service/employer/candidate-recommendation.service')
+  const cv = {
+    id: 21,
+    analysisVersion: 1,
+    skills: ['Chưa biết MySQL', 'JS'],
+    projects: [{ name: 'API', description: 'Dùng NodeJS' }],
+  }
+  const jd = {
+    id: 71,
+    analysisVersion: 1,
+    requiredSkills: ['MySQL', 'JavaScript'],
+  }
+  const job = { id: 10, skills: ['MySQL', 'JavaScript'], requirements: [] }
+  const application = {
+    id: 30,
+    jobId: 10,
+    candidate: { id: 3, fullName: 'Test' },
+    cv,
+  }
+  const comparison = {
+    id: 99,
+    comparisonVersion: COMPARISON_VERSION,
+    cvAnalysisVersion: 1,
+    jobJdAnalysisId: 71,
+    status: 'COMPLETED',
+    metCriteria: [],
+    partialCriteria: [{ criterion: 'JavaScript', evidence: 'JS' }],
+    missingCriteria: [
+      {
+        criterion: 'MySQL',
+        evidence: 'Chưa tìm thấy bằng chứng đáp ứng trong CV.',
+      },
+    ],
+  }
+
+  it('does not promote a lexical hit over AI negation or partial proficiency', () => {
+    const result = scoreCandidateForJob({
+      application,
+      job,
+      jdAnalysis: jd,
+      comparison,
+    })
+    expect(result.scoreSource).to.equal('ai_verified')
+    expect(result.matchedCriteria).to.deep.equal([])
+    expect(result.partialCriteria).to.deep.equal(['JavaScript'])
+    expect(result.missingCriteria).to.deep.equal(['MySQL'])
+  })
+
+  it('never labels profile-only skills or experience as submitted CV evidence', () => {
+    const effective = buildEffectiveCandidateCv(
+      { id: 21, skills: [], experience: [], education: [] },
+      {
+        skills: ['MySQL'],
+        experience: ['10 năm MySQL'],
+        education: ['Tiến sĩ'],
+        title: 'DBA',
+      },
+    )
+    expect(effective.skills).to.deep.equal([])
+    expect(effective.experience).to.deep.equal([])
+    expect(effective.education).to.deep.equal([])
+    expect(effective.headline).to.equal(null)
+  })
+
+  it('ignores legacy algorithm output even when CV and JD versions match', () => {
+    const result = scoreCandidateForJob({
+      application,
+      job,
+      jdAnalysis: jd,
+      comparison: { ...comparison, comparisonVersion: COMPARISON_VERSION - 1 },
+    })
+    expect(result.scoreSource).not.to.equal('ai_verified')
+    expect(result.aiComparison).to.equal(null)
   })
 })

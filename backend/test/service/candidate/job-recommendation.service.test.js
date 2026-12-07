@@ -1,3 +1,4 @@
+const { COMPARISON_VERSION } = require('../../../app/service/ai/cv-job-context')
 const { expect } = require('chai')
 
 const { db } = require('../../../app/db')
@@ -80,7 +81,10 @@ describe('Candidate job recommendations (PB18)', () => {
         isJobActiveForRecommendation(buildJob({ isPublic: false }), referenceDate),
       ).to.equal(false)
       expect(
-        isJobActiveForRecommendation(buildJob({ deadline: '2026-11-14' }), referenceDate),
+        isJobActiveForRecommendation(
+          buildJob({ deadline: '2026-11-14' }),
+          referenceDate,
+        ),
       ).to.equal(false)
       expect(
         isJobActiveForRecommendation(
@@ -89,7 +93,11 @@ describe('Candidate job recommendations (PB18)', () => {
         ),
       ).to.equal(false)
       expect(
-        scoreJobForCv({ cv: baseCv, job: buildJob({ status: 'CLOSED' }), referenceDate }),
+        scoreJobForCv({
+          cv: baseCv,
+          job: buildJob({ status: 'CLOSED' }),
+          referenceDate,
+        }),
       ).to.equal(null)
     })
   })
@@ -125,9 +133,16 @@ describe('Candidate job recommendations (PB18)', () => {
         id: 202,
         title: 'Kế toán tổng hợp',
         skills: ['MISA', 'Khai báo thuế', 'Excel nâng cao'],
-        requirements: ['Chứng chỉ kế toán trưởng', '2 năm quyết toán thuế doanh nghiệp'],
+        requirements: [
+          'Chứng chỉ kế toán trưởng',
+          '2 năm quyết toán thuế doanh nghiệp',
+        ],
       })
-      const weakScore = scoreJobForCv({ cv: baseCv, job: unrelatedJob, referenceDate })
+      const weakScore = scoreJobForCv({
+        cv: baseCv,
+        job: unrelatedJob,
+        referenceDate,
+      })
       expect(weakScore.matchScore).to.be.below(20)
       expect(weakScore.matchedSkills).to.have.length(0)
       expect(strongScore.matchScore).to.be.above(weakScore.matchScore)
@@ -141,6 +156,7 @@ describe('Candidate job recommendations (PB18)', () => {
         requiredSkills: ['React', 'Docker'],
       }
       const comparison = {
+        comparisonVersion: COMPARISON_VERSION,
         id: 900,
         status: 'COMPLETED',
         cvAnalysisVersion: 2,

@@ -23,6 +23,7 @@ export interface MatchCriterion {
   evidence: string
 }
 export interface CvJobComparison {
+  comparisonVersion?: number
   id: number
   cvId: number
   jobId: number
@@ -38,7 +39,8 @@ export interface CvJobComparison {
   job?: { id: number; title: string; company: string; location: string }
   cv?: { id: number; displayName: string; headline?: string }
 }
-export const listJdAnalysesApi = () => fetchApi<JdAnalysis[]>('/employer/ai/jd-analyses')
+export const listJdAnalysesApi = () =>
+  fetchApi<JdAnalysis[]>('/employer/ai/jd-analyses')
 export const requestJdAnalysisApi = (jobId: number, force = false) =>
   fetchApi<JdAnalysis>(`/employer/ai/jobs/${jobId}/jd-analysis`, {
     method: 'POST',
@@ -50,9 +52,13 @@ export const updateJdAnalysisApi = (id: number, data: Partial<JdAnalysis>) =>
     body: JSON.stringify(data),
   })
 export const confirmJdAnalysisApi = (id: number) =>
-  fetchApi<JdAnalysis>(`/employer/ai/jd-analyses/${id}/confirm`, { method: 'POST' })
+  fetchApi<JdAnalysis>(`/employer/ai/jd-analyses/${id}/confirm`, {
+    method: 'POST',
+  })
 export const deleteJdAnalysisApi = (id: number) =>
-  fetchApi<{ id: number }>(`/employer/ai/jd-analyses/${id}`, { method: 'DELETE' })
+  fetchApi<{ id: number }>(`/employer/ai/jd-analyses/${id}`, {
+    method: 'DELETE',
+  })
 export const listCvJobComparisonsApi = () =>
   fetchApi<CvJobComparison[]>('/candidate/ai/job-comparisons')
 export const getCvJobComparisonApi = (cvId: number, jobId: number) =>
@@ -69,7 +75,9 @@ export const scoreCvJobComparisonApi = (id: number) =>
     method: 'POST',
   })
 export const deleteCvJobComparisonApi = (id: number) =>
-  fetchApi<{ id: number }>(`/candidate/ai/job-comparisons/${id}`, { method: 'DELETE' })
+  fetchApi<{ id: number }>(`/candidate/ai/job-comparisons/${id}`, {
+    method: 'DELETE',
+  })
 export const getEmployerCvJobComparisonApi = (cvId: number, jobId: number) =>
   fetchApi<CvJobComparison | null>(
     `/employer/ai/job-comparisons?cvId=${cvId}&jobId=${jobId}`,

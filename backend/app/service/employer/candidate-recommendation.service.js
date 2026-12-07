@@ -36,34 +36,22 @@ const pickLatestCompletedJd = (analyses = []) => {
   )
 }
 
-const buildEffectiveCandidateCv = (cv = {}, candidateProfile = null) => {
+const buildEffectiveCandidateCv = (cv = {}) => {
   const cvJson = typeof cv?.toJSON === 'function' ? cv.toJSON() : cv || {}
-  const profileJson =
-    typeof candidateProfile?.toJSON === 'function'
-      ? candidateProfile.toJSON()
-      : candidateProfile || {}
-
-  const combinedSkills = [
-    ...new Set([...toSafeArray(cvJson.skills), ...toSafeArray(profileJson.skills)]),
-  ]
   return {
     id: Number(cvJson.id || 0),
     displayName: cvJson.displayName || 'CV ứng viên',
     originalName: cvJson.originalName || 'cv.pdf',
-    headline: cvJson.headline || profileJson.title || null,
-    skills: combinedSkills,
+    headline: cvJson.headline || null,
+    skills: toSafeArray(cvJson.skills),
     experience:
       Array.isArray(cvJson.experience) && cvJson.experience.length
         ? cvJson.experience
-        : Array.isArray(profileJson.experience)
-          ? profileJson.experience
-          : [],
+        : [],
     education:
       Array.isArray(cvJson.education) && cvJson.education.length
         ? cvJson.education
-        : Array.isArray(profileJson.education)
-          ? profileJson.education
-          : [],
+        : [],
     certificates: Array.isArray(cvJson.certificates) ? cvJson.certificates : [],
     projects: Array.isArray(cvJson.projects) ? cvJson.projects : [],
     extractionStatus: cvJson.extractionStatus || 'pending',
@@ -105,10 +93,7 @@ const scoreCandidateForJob = ({
 }) => {
   if (!application || !application.candidate || !application.cv || !job) return null
 
-  const effectiveCv = buildEffectiveCandidateCv(
-    application.cv,
-    application.candidate.candidateProfile,
-  )
+  const effectiveCv = buildEffectiveCandidateCv(application.cv)
   const validComparison = isFreshComparison(comparison, effectiveCv, jdAnalysis)
     ? comparison
     : null
@@ -144,6 +129,7 @@ const scoreCandidateForJob = ({
           cvId: Number(effectiveCv.id),
           jobId: Number(job.id),
           status: validComparison.status,
+          comparisonVersion: validComparison.comparisonVersion,
           matchScore: scored.matchScore,
           metCriteria: Array.isArray(validComparison.metCriteria)
             ? validComparison.metCriteria
@@ -217,7 +203,11 @@ const getEmployerCandidateRecommendations = async (userId, options = {}) => {
 
   if (requestedJobId !== null) {
     if (!Number.isInteger(requestedJobId) || requestedJobId <= 0) {
-      throw new ApiError(400, 'Tin tuyển dụng được chọn không hợp lệ.', 'INVALID_JOB_ID')
+      throw new ApiError(
+        400,
+        'Tin tuyển dụng được chọn không hợp lệ.',
+        'INVALID_JOB_ID',
+      )
     }
     const found = ownedJobs.find((job) => Number(job.id) === requestedJobId)
     if (!found) {
@@ -346,15 +336,21 @@ const getEmployerCandidateRecommendations = async (userId, options = {}) => {
     : []
 
   const latestJdAnalysis = pickLatestCompletedJd(selectedJob.jdAnalyses)
+  const cvById = new Map(deduplicatedApps.map((app) => [Number(app.cv.id), app.cv]))
   const comparisonByCvId = new Map()
   comparisons.forEach((comp) => {
     const cvId = Number(comp.candidateCvId)
-    if (!comparisonByCvId.has(cvId)) {
+    if (
+      !comparisonByCvId.has(cvId) &&
+      isFreshComparison(comp, cvById.get(cvId), latestJdAnalysis)
+    ) {
       comparisonByCvId.set(cvId, comp)
     }
   })
 
-  const favoriteCandidateIds = new Set(favoriteRows.map((row) => Number(row.candidateId)))
+  const favoriteCandidateIds = new Set(
+    favoriteRows.map((row) => Number(row.candidateId)),
+  )
 
   const baseRanked = deduplicatedApps
     .map((application) => {
@@ -385,7 +381,9 @@ const getEmployerCandidateRecommendations = async (userId, options = {}) => {
     ? Number(options.minScore)
     : 0
   const statusFilter = options.status ? String(options.status).trim().toUpperCase() : ''
-  const sortMode = options.sort ? String(options.sort).trim().toUpperCase() : 'SCORE_DESC'
+  const sortMode = options.sort
+    ? String(options.sort).trim().toUpperCase()
+    : 'SCORE_DESC'
 
   const filtered = baseRanked.filter((item) => {
     if (item.matchScore < minScore) return false
@@ -417,7 +415,8 @@ const getEmployerCandidateRecommendations = async (userId, options = {}) => {
     if (sortMode === 'SCORE_ASC') return a.matchScore - b.matchScore || a.rank - b.rank
     if (sortMode === 'MATCHED_DESC')
       return (
-        b.matchedCriteria.length - a.matchedCriteria.length || b.matchScore - a.matchScore
+        b.matchedCriteria.length - a.matchedCriteria.length ||
+        b.matchScore - a.matchScore
       )
     if (sortMode === 'APPLIED_NEWEST')
       return (

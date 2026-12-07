@@ -1,8 +1,11 @@
 const { db } = require('../../db')
 const { ApiError } = require('../../util')
-const { calculateMatchScore, compareCvWithJob } = require('../ai/recruitment-ai.service')
+const {
+  calculateMatchScore,
+  compareCvWithJob,
+} = require('../ai/recruitment-ai.service')
 
-const COMPARISON_VERSION = 4
+const { COMPARISON_VERSION, prepareComparisonCv } = require('../ai/cv-job-context')
 
 const serialize = (row) =>
   row
@@ -12,6 +15,7 @@ const serialize = (row) =>
         jobId: Number(row.jobId),
         jdAnalysisId: Number(row.jobJdAnalysisId),
         cvAnalysisVersion: row.cvAnalysisVersion,
+        comparisonVersion: row.comparisonVersion,
         status: row.status,
         metCriteria: row.metCriteria || [],
         partialCriteria: row.partialCriteria || [],
@@ -43,16 +47,7 @@ const serialize = (row) =>
           : undefined,
       }
     : null
-const compactList = (value) =>
-  Array.isArray(value) ? value.map((item) => String(item).trim()).filter(Boolean) : []
-const cvData = (cv) => ({
-  headline: String(cv.headline || '').slice(0, 220),
-  education: compactList(cv.education),
-  experience: compactList(cv.experience),
-  skills: compactList(cv.skills),
-  certificates: compactList(cv.certificates),
-  projects: compactList(cv.projects),
-})
+const cvData = prepareComparisonCv
 const jdData = (jd) => ({
   title: jd.title,
   summary: jd.summary,
@@ -65,39 +60,7 @@ const jdData = (jd) => ({
   mandatoryRequirements: jd.mandatoryRequirements || [],
 })
 
-const requestCvJobComparison = async (
-  userId,
-  { cvId, jobId, force = false },
-  aiQueue,
-) => {
-  const cv = await db.CandidateCv.findOne({ where: { id: cvId, userId } })
-  if (!cv)
-    throw new ApiError(
-      404,
-      'Không tìm thấy CV thuộc tài khoản.',
-      'CANDIDATE_CV_NOT_FOUND',
-    )
-  if (!['completed', 'partial'].includes(cv.extractionStatus))
-    throw new ApiError(
-      409,
-      'CV cần được phân tích trước khi so sánh.',
-      'CV_ANALYSIS_REQUIRED',
-    )
-  const job = await db.Job.findOne({
-    where: { id: jobId, status: 'ACTIVE', isPublic: true, isHidden: false },
-  })
-  if (!job)
-    throw new ApiError(404, 'Tin tuyển dụng không còn khả dụng.', 'JOB_NOT_AVAILABLE')
-  const jd = await db.JobJdAnalysis.findOne({
-    where: { jobId, status: 'COMPLETED' },
-    order: [['analysisVersion', 'DESC']],
-  })
-  if (!jd)
-    throw new ApiError(
-      409,
-      'JD chưa được AI phân tích. Nhà tuyển dụng cần phân tích JD trước.',
-      'JD_ANALYSIS_REQUIRED',
-    )
+const enqueueCvJobComparison = async (cv, job, jd, force, aiQueue) => {
   let row = await db.CvJobComparison.findOne({
     where: {
       candidateCvId: cv.id,
@@ -148,11 +111,48 @@ const requestCvJobComparison = async (
   } catch (error) {
     await row.update({
       status: 'FAILED',
-      errorMessage: 'Không thể kết nối hàng đợi AI. Vui lòng kiểm tra Redis và thử lại.',
+      errorMessage:
+        'Không thể kết nối hàng đợi AI. Vui lòng kiểm tra Redis và thử lại.',
     })
     throw error
   }
   return serialize(row)
+}
+
+const requestCvJobComparison = async (
+  userId,
+  { cvId, jobId, force = false },
+  aiQueue,
+) => {
+  const cv = await db.CandidateCv.findOne({ where: { id: cvId, userId } })
+  if (!cv)
+    throw new ApiError(
+      404,
+      'Không tìm thấy CV thuộc tài khoản.',
+      'CANDIDATE_CV_NOT_FOUND',
+    )
+  if (!['completed', 'partial'].includes(cv.extractionStatus))
+    throw new ApiError(
+      409,
+      'CV cần được phân tích trước khi so sánh.',
+      'CV_ANALYSIS_REQUIRED',
+    )
+  const job = await db.Job.findOne({
+    where: { id: jobId, status: 'ACTIVE', isPublic: true, isHidden: false },
+  })
+  if (!job)
+    throw new ApiError(404, 'Tin tuyển dụng không còn khả dụng.', 'JOB_NOT_AVAILABLE')
+  const jd = await db.JobJdAnalysis.findOne({
+    where: { jobId, status: 'COMPLETED' },
+    order: [['analysisVersion', 'DESC']],
+  })
+  if (!jd)
+    throw new ApiError(
+      409,
+      'JD chưa được AI phân tích. Nhà tuyển dụng cần phân tích JD trước.',
+      'JD_ANALYSIS_REQUIRED',
+    )
+  return enqueueCvJobComparison(cv, job, jd, force, aiQueue)
 }
 
 const processCvJobComparison = async ({ comparisonId }) => {
@@ -179,7 +179,10 @@ const processCvJobComparison = async ({ comparisonId }) => {
     })
     return serialize(row)
   } catch (error) {
-    await row.update({ status: 'FAILED', errorMessage: error.message.slice(0, 500) })
+    await row.update({
+      status: 'FAILED',
+      errorMessage: error.message.slice(0, 500),
+    })
     throw error
   }
 }
@@ -316,7 +319,10 @@ const requestEmployerCvJobComparison = async (
   { cvId, jobId, force = false },
   aiQueue,
 ) => {
-  const { job, cv } = await verifyEmployerComparisonAccess(userId, { cvId, jobId })
+  const { job, cv } = await verifyEmployerComparisonAccess(userId, {
+    cvId,
+    jobId,
+  })
   if (!['completed', 'partial'].includes(cv.extractionStatus)) {
     throw new ApiError(
       409,
@@ -336,66 +342,14 @@ const requestEmployerCvJobComparison = async (
     )
   }
 
-  let row = await db.CvJobComparison.findOne({
-    where: {
-      candidateCvId: cv.id,
-      jobJdAnalysisId: jd.id,
-      cvAnalysisVersion: cv.analysisVersion,
-    },
-  })
-  if (row && !force && row.status === 'PENDING') {
-    await aiQueue.addCvJobComparison({ comparisonId: row.id })
-    return serialize(row)
-  }
-  if (row && !force && row.status === 'PROCESSING') {
-    const staleAt = Date.now() - 4 * 60 * 1000
-    if (new Date(row.updatedAt).getTime() >= staleAt) return serialize(row)
-    await row.update({
-      status: 'FAILED',
-      errorMessage: 'Phiên đối chiếu trước đã quá thời gian xử lý. Vui lòng thử lại.',
-    })
-  }
-  if (
-    row &&
-    !force &&
-    row.status === 'COMPLETED' &&
-    row.comparisonVersion === COMPARISON_VERSION
-  )
-    return serialize(row)
-  if (row) {
-    await row.update({
-      status: 'PENDING',
-      errorMessage: null,
-      metCriteria: null,
-      partialCriteria: null,
-      missingCriteria: null,
-      explanation: null,
-      matchScore: null,
-      scoredAt: null,
-    })
-  } else {
-    row = await db.CvJobComparison.create({
-      candidateCvId: cv.id,
-      jobId: job.id,
-      jobJdAnalysisId: jd.id,
-      cvAnalysisVersion: cv.analysisVersion,
-      status: 'PENDING',
-    })
-  }
-  try {
-    await aiQueue.addCvJobComparison({ comparisonId: row.id })
-  } catch (error) {
-    await row.update({
-      status: 'FAILED',
-      errorMessage: 'Không thể kết nối hàng đợi AI. Vui lòng kiểm tra Redis và thử lại.',
-    })
-    throw error
-  }
-  return serialize(row)
+  return enqueueCvJobComparison(cv, job, jd, force, aiQueue)
 }
 
 const getEmployerCvJobComparison = async (userId, { cvId, jobId }) => {
-  const { job, cv } = await verifyEmployerComparisonAccess(userId, { cvId, jobId })
+  const { job, cv } = await verifyEmployerComparisonAccess(userId, {
+    cvId,
+    jobId,
+  })
   const row = await db.CvJobComparison.findOne({
     where: { candidateCvId: cv.id, jobId: job.id },
     include: [

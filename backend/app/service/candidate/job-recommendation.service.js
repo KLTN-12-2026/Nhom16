@@ -2,6 +2,7 @@ const { Op } = require('sequelize')
 
 const { db } = require('../../db')
 const { ApiError } = require('../../util')
+const { COMPARISON_VERSION } = require('../ai/cv-job-context')
 const { calculateMatchScore } = require('../ai/recruitment-ai.service')
 const { serializeJob } = require('../job/job.service')
 
@@ -98,7 +99,12 @@ const toStringList = (items) => {
         ? item.trim()
         : item && typeof item === 'object'
           ? String(
-              item.criterion || item.title || item.name || item.role || item.skill || '',
+              item.criterion ||
+                item.title ||
+                item.name ||
+                item.role ||
+                item.skill ||
+                '',
             ).trim()
           : ''
     const key = normalizedKey(text)
@@ -255,6 +261,8 @@ const pickLatestCompleted = (records = []) => {
 
 const isFreshComparison = (comparison, cv, jdAnalysis) => {
   if (!comparison || comparison.status !== 'COMPLETED') return false
+  if (Number(comparison.comparisonVersion) !== COMPARISON_VERSION) return false
+  if (!jdAnalysis) return false
   if (Number(comparison.cvAnalysisVersion) !== Number(cv?.analysisVersion || 0))
     return false
   if (jdAnalysis && Number(comparison.jobJdAnalysisId) !== Number(jdAnalysis.id))
@@ -275,7 +283,10 @@ const isJobActiveForRecommendation = (job, referenceDate = todayIso()) => {
   if (!job) return false
   if (job.status !== 'ACTIVE' || !job.isPublic || job.isHidden) return false
   if (!job.deadline || String(job.deadline).slice(0, 10) < referenceDate) return false
-  if (job.category && (job.category.active === false || job.category.isActive === false))
+  if (
+    job.category &&
+    (job.category.active === false || job.category.isActive === false)
+  )
     return false
   return true
 }
@@ -333,22 +344,10 @@ const scoreJobForCv = ({
       (comparison.missingCriteria || []).map((item) => item?.criterion),
     )
 
-    const matchedSkills = toStringList([
-      ...directMatchedSkills,
-      ...metTextList.filter(
-        (item) =>
-          requiredSkillKeys.has(normalizedKey(item)) ||
-          preferredSkillList.some((s) => normalizedKey(s) === normalizedKey(item)),
-      ),
-    ])
-    const matchedHighlights = matchedSkills.length
-      ? matchedSkills
-      : metTextList.slice(0, 6)
-    const missingRequirements = missingTextList.length
-      ? missingTextList
-      : missingSkillItems
-          .filter((item) => item.isRequired)
-          .map((item) => `Thiếu kỹ năng: ${item.text}`)
+    // AI classifications are authoritative. A keyword hit must never override
+    // a partial/missing semantic conclusion (negation, years, scope, proficiency).
+    const matchedHighlights = metTextList
+    const missingRequirements = missingTextList
 
     const finalScore = typeof aiScore === 'number' ? aiScore : 0
     return {
@@ -432,7 +431,8 @@ const scoreJobForCv = ({
   }
   if (requirementPool.length) {
     weightedEarned +=
-      ((metRequirements.length + partialMatches.length * 0.45) / requirementPool.length) *
+      ((metRequirements.length + partialMatches.length * 0.45) /
+        requirementPool.length) *
       25
     weightedTotal += 25
   }
@@ -589,7 +589,10 @@ const getCandidateJobRecommendations = async (userId, options = {}) => {
         ['id', 'DESC'],
       ],
     }),
-    db.FavoriteJob.findAll({ where: { candidateId: userId }, attributes: ['jobId'] }),
+    db.FavoriteJob.findAll({
+      where: { candidateId: userId },
+      attributes: ['jobId'],
+    }),
     db.Application.findAll({
       where: { candidateId: userId },
       attributes: ['jobId', 'status'],
@@ -604,7 +607,11 @@ const getCandidateJobRecommendations = async (userId, options = {}) => {
   const ranked = activeJobs
     .map((job) => {
       const jdAnalysis = pickLatestCompleted(job.jdAnalyses)
-      const comparison = pickMatchingComparison(job.cvComparisons, selectedCv, jdAnalysis)
+      const comparison = pickMatchingComparison(
+        job.cvComparisons,
+        selectedCv,
+        jdAnalysis,
+      )
       const scored = scoreJobForCv({
         cv: selectedCv,
         job,
@@ -676,7 +683,8 @@ const getCandidateJobRecommendations = async (userId, options = {}) => {
     meta: {
       totalActiveJobs: ranked.length,
       totalMatched: filtered.length,
-      aiVerifiedCount: ranked.filter((item) => item.scoreSource === 'ai_verified').length,
+      aiVerifiedCount: ranked.filter((item) => item.scoreSource === 'ai_verified')
+        .length,
       updatedAt: new Date().toISOString(),
     },
   }
