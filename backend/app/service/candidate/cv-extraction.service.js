@@ -271,25 +271,27 @@ const extractPdfImages = async (buffer) => {
   }
 }
 
+const extractCvProfile = (text) => {
+  const { isLikelyCv, ...basicInformation } = extractBasicInformation(text)
+  return {
+    candidateName: basicInformation.candidateName,
+    candidateEmail: basicInformation.candidateEmail,
+    candidatePhone: basicInformation.candidatePhone,
+    headline: basicInformation.headline,
+    ...extractCareerSections(text),
+    extractionStatus: !isLikelyCv
+      ? 'failed'
+      : basicInformation.candidateName &&
+          (basicInformation.candidateEmail || basicInformation.candidatePhone)
+        ? 'completed'
+        : 'partial',
+  }
+}
+
 const extractCvData = async (absolutePath, mimeType) => {
   try {
-    const extracted = await extractCvDocument(absolutePath, mimeType)
-    const basicInformation = extractBasicInformation(extracted.text)
-    const careerSections = extractCareerSections(extracted.text)
-    return {
-      candidateName: basicInformation.candidateName,
-      candidateEmail: basicInformation.candidateEmail,
-      candidatePhone: basicInformation.candidatePhone,
-      headline: basicInformation.headline,
-      ...careerSections,
-      avatarAbsolutePath: extracted.avatarAbsolutePath,
-      extractionStatus: !basicInformation.isLikelyCv
-        ? 'failed'
-        : basicInformation.candidateName &&
-            (basicInformation.candidateEmail || basicInformation.candidatePhone)
-          ? 'completed'
-          : 'partial',
-    }
+    const { text, avatarAbsolutePath } = await extractCvDocument(absolutePath, mimeType)
+    return { ...extractCvProfile(text), avatarAbsolutePath }
   } catch (error) {
     return {
       candidateName: null,
@@ -314,5 +316,6 @@ module.exports = {
   extractBasicInformation,
   extractCareerSections,
   extractCvData,
+  extractCvProfile,
   extractCvDocument,
 }

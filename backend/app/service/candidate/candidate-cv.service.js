@@ -7,7 +7,7 @@ const { cvAnalysisService } = require('../ai/cv-analysis.service')
 const { isVietnameseCvImprovement } = require('../ai/cv-improvement-schema.service')
 const { isVietnameseCvQuality } = require('../ai/cv-quality-schema.service')
 const { ApiError } = require('../../util')
-const { extractCvDocument } = require('./cv-extraction.service')
+const { extractCvDocument, extractCvProfile } = require('./cv-extraction.service')
 const { toImprovementSuggestion } = require('./cv-improvement-suggestion.service')
 const { toQualityAssessment } = require('./cv-quality-assessment.service')
 
@@ -241,24 +241,70 @@ const getCandidateCvAvatar = async (userId, id) => {
   return resolveStoredPath(cv.avatarPath, avatarRoot)
 }
 
+const hasSavedCvContent = (cv) =>
+  Boolean(
+    cv.candidateName ||
+      cv.candidateEmail ||
+      cv.candidatePhone ||
+      cv.headline ||
+      [cv.education, cv.experience, cv.skills, cv.certificates, cv.projects].some(
+        (items) => Array.isArray(items) && items.length > 0,
+      ),
+  )
+
 const processCandidateCv = async (id) => {
   const cv = await db.CandidateCv.findByPk(id)
   if (!cv) return { skipped: true }
   await cv.update({ extractionStatus: 'processing' })
-  const absolutePath = resolveStoredPath(cv.storagePath)
   let document
   let extracted
+  let analysisError = null
   try {
+    const absolutePath = resolveStoredPath(cv.storagePath)
     document = await extractCvDocument(absolutePath, cv.mimeType)
-    extracted = await cvAnalysisService.analyze(document.text)
+    try {
+      extracted = await cvAnalysisService.analyze(document.text)
+    } catch (error) {
+      if (
+        !['CV_AI_ANALYSIS_FAILED', 'AI_NOT_CONFIGURED', 'OLLAMA_UNAVAILABLE'].includes(
+          error.code,
+        )
+      ) {
+        throw error
+      }
+
+      if (hasSavedCvContent(cv)) {
+        if (document.avatarAbsolutePath)
+          await fs.unlink(document.avatarAbsolutePath).catch(() => undefined)
+
+        await cv.update({
+          extractionStatus: 'partial',
+          analysisError: 'AI chưa thể đọc lại CV. Trang đang hiển thị dữ liệu từ lần phân tích trước.',
+        })
+        return toCandidateCv(cv)
+      }
+
+      extracted = extractCvProfile(document.text)
+      if (extracted.extractionStatus === 'failed') throw error
+
+      extracted.extractionStatus = 'partial'
+      analysisError = 'AI tạm thời không khả dụng. Hệ thống đã đọc thông tin cơ bản từ file CV.'
+    }
+    if (extracted.extractionStatus === 'failed')
+      throw new ApiError(
+        422,
+        'Không thể đọc đủ nội dung để xác định đây là một CV hợp lệ.',
+        'CV_CONTENT_INSUFFICIENT',
+      )
   } catch (error) {
     if (document?.avatarAbsolutePath)
       await fs.unlink(document.avatarAbsolutePath).catch(() => undefined)
     await cv.update({
       extractionStatus: 'failed',
-      analysisVersion: Number(cv.analysisVersion || 0) + 1,
-      analysisError: error.message?.slice(0, 500) || 'AI chưa thể phân tích CV.',
-      analyzedAt: new Date(),
+      analysisError:
+        error instanceof ApiError
+          ? error.message.slice(0, 500)
+          : 'Không thể đọc file CV đã lưu. Vui lòng thử lại hoặc tải lại file.',
     })
     throw error
   }
@@ -283,10 +329,7 @@ const processCandidateCv = async (id) => {
       avatarPath,
       extractionStatus: extracted.extractionStatus,
       analysisVersion: Number(cv.analysisVersion || 0) + 1,
-      analysisError:
-        extracted.extractionStatus === 'failed'
-          ? 'Không thể đọc đủ nội dung để xác định đây là một CV hợp lệ.'
-          : null,
+      analysisError,
       analyzedAt: new Date(),
     })
   } catch (error) {
@@ -305,8 +348,18 @@ const processCandidateCv = async (id) => {
 
 const queueCandidateCvExtraction = async (userId, id, cvQueue) => {
   const cv = await findOwnedCv(userId, id)
+  const previousStatus = cv.extractionStatus
+  const previousError = cv.analysisError
   await cv.update({ extractionStatus: 'pending', analysisError: null })
-  await cvQueue.addExtraction(Number(cv.id))
+  try {
+    await cvQueue.addExtraction(Number(cv.id))
+  } catch (error) {
+    await db.CandidateCv.update(
+      { extractionStatus: previousStatus, analysisError: previousError },
+      { where: { id: cv.id, extractionStatus: 'pending' } },
+    )
+    throw error
+  }
   return toCandidateCv(cv)
 }
 

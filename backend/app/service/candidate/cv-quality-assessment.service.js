@@ -28,13 +28,14 @@ const findCurrentAssessment = async (candidateCvId, analysisVersion) => {
   return toQualityAssessment(assessment)
 }
 
+const isReadyForQualityAssessment = (cv) =>
+  ['completed', 'partial'].includes(cv.extractionStatus) &&
+  Number(cv.analysisVersion) >= 1
+
 const assessCandidateCvQuality = async (userId, id, { force = false } = {}) => {
   const cv = await db.CandidateCv.findOne({ where: { id, userId } })
   if (!cv) throw new ApiError(404, 'Không tìm thấy CV.', 'CV_NOT_FOUND')
-  if (
-    !['completed', 'partial'].includes(cv.extractionStatus) ||
-    Number(cv.analysisVersion) < 1
-  ) {
+  if (!isReadyForQualityAssessment(cv)) {
     throw new ApiError(
       409,
       'CV cần được phân tích nội dung trước khi đánh giá chất lượng.',
@@ -42,8 +43,9 @@ const assessCandidateCvQuality = async (userId, id, { force = false } = {}) => {
     )
   }
 
+  const analysisVersion = cv.analysisVersion
   if (!force) {
-    const current = await findCurrentAssessment(cv.id, cv.analysisVersion)
+    const current = await findCurrentAssessment(cv.id, analysisVersion)
     if (current && isVietnameseCvQuality(current)) return current
   }
 
@@ -55,16 +57,31 @@ const assessCandidateCvQuality = async (userId, id, { force = false } = {}) => {
     certificates: cv.certificates,
     projects: cv.projects,
   })
-  const now = new Date()
+  const latestCv = await db.CandidateCv.findOne({
+    where: { id, userId },
+    attributes: ['id', 'analysisVersion', 'extractionStatus'],
+  })
+  if (
+    !latestCv ||
+    !isReadyForQualityAssessment(latestCv) ||
+    Number(latestCv.analysisVersion) !== Number(analysisVersion)
+  ) {
+    throw new ApiError(
+      409,
+      'Dữ liệu CV đã thay đổi trong lúc đánh giá. Vui lòng chờ CV đọc xong rồi đánh giá lại.',
+      'CV_ANALYSIS_CHANGED',
+    )
+  }
+
   const [assessment] = await db.CvQualityAssessment.upsert(
     {
       candidateCvId: cv.id,
-      analysisVersion: cv.analysisVersion,
+      analysisVersion,
       overallScore: result.overallScore,
       criteria: result.criteria,
       strengths: result.strengths,
       limitations: result.limitations,
-      assessedAt: now,
+      assessedAt: new Date(),
     },
     { returning: true },
   )

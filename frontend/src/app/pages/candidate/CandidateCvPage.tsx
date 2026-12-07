@@ -793,6 +793,7 @@ export default function CandidateCvPage() {
                 : cv.improvementSuggestion
             const suggestionError = qualityState.suggestionErrorByCvId[cv.id]
             const isSuggesting = qualityState.suggestingCvId === cv.id
+            const isExtracting = ['pending', 'processing'].includes(cv.extractionStatus)
             return (
               <article
                 className={`candidate-cv-card candidate-cv-card--${cv.extractionStatus}`}
@@ -826,7 +827,7 @@ export default function CandidateCvPage() {
                       )}
                       <strong>
                         {cv.extractionStatus === 'failed'
-                          ? 'Không nhận diện được nội dung CV'
+                          ? cv.candidateName || 'Lần đọc CV gần nhất thất bại'
                           : cv.candidateName || 'Chưa xác định được họ tên'}
                       </strong>
                       {cv.headline && (
@@ -849,7 +850,7 @@ export default function CandidateCvPage() {
                             <span>
                               <i className="bi bi-info-circle" />{' '}
                               {cv.extractionStatus === 'failed'
-                                ? 'File không có đủ dấu hiệu của một CV'
+                                ? 'Xem thông báo lỗi bên dưới để biết chi tiết'
                                 : 'Chưa đọc được thông tin liên hệ trong CV'}
                             </span>
                           )}
@@ -978,7 +979,7 @@ export default function CandidateCvPage() {
                     <button
                       type="button"
                       className="cv-action"
-                      disabled={busyId !== null}
+                      disabled={busyId !== null || isExtracting || isAssessing || isSuggesting}
                       onClick={async () => {
                         setBusyId(cv.id)
                         try {
@@ -986,7 +987,7 @@ export default function CandidateCvPage() {
                           replaceCv(response.data.cv)
                           setFeedback({
                             type: 'success',
-                            message: 'Đã đọc lại thông tin và ảnh trong CV.',
+                            message: 'Đã gửi yêu cầu đọc lại CV. Kết quả sẽ tự cập nhật.',
                           })
                         } catch (cause) {
                           setFeedback({
@@ -1007,7 +1008,7 @@ export default function CandidateCvPage() {
                       <button
                         type="button"
                         className="cv-action cv-action--ai"
-                        disabled={qualityState.assessingCvId !== null}
+                        disabled={qualityState.assessingCvId !== null || busyId === cv.id || isSuggesting}
                         onClick={() =>
                           dispatch(
                             candidateCvActions.qualityRequested({
