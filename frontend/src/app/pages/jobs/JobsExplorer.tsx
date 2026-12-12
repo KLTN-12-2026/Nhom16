@@ -141,8 +141,8 @@ function JobCard({
             className="job-action job-action--secondary"
             to={
               candidate
-                ? `${ROUTE.CANDIDATE_CVS}?jobId=${job.id}`
-                : `${ROUTE.LOGIN}?returnTo=/candidate/jobs`
+                ? `${ROUTE.CANDIDATE_AI_JOB_MATCH}?jobId=${job.id}`
+                : `${ROUTE.LOGIN}?returnTo=${encodeURIComponent(`${ROUTE.CANDIDATE_AI_JOB_MATCH}?jobId=${job.id}`)}`
             }
           >
             <i className="bi bi-stars" />
@@ -214,7 +214,11 @@ function JobPreview({
           Xem chi tiết
         </Link>
         <Link
-          to={candidate ? `${ROUTE.CANDIDATE_CVS}?jobId=${job.id}` : ROUTE.LOGIN}
+          to={
+            candidate
+              ? `${ROUTE.CANDIDATE_AI_JOB_MATCH}?jobId=${job.id}`
+              : `${ROUTE.LOGIN}?returnTo=${encodeURIComponent(`${ROUTE.CANDIDATE_AI_JOB_MATCH}?jobId=${job.id}`)}`
+          }
           className="job-action job-action--ai"
         >
           <i className="bi bi-stars" />

@@ -614,7 +614,7 @@ export default function CandidateJobRecommendationsPage() {
 
                         <Link
                           className="text-decoration-none small fw-semibold text-success"
-                          to="/candidate/ai/job-match"
+                          to={`${ROUTE.CANDIDATE_AI_JOB_MATCH}?jobId=${item.job.id}${selectedCv ? `&cvId=${selectedCv.id}` : ''}`}
                         >
                           <i className="bi bi-stars me-1" />
                           Đối chiếu AI chi tiết

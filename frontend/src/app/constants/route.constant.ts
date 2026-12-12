@@ -14,6 +14,7 @@ export const ROUTE = {
   CANDIDATE_JOBS: '/candidate/jobs',
   CANDIDATE_RECOMMENDATIONS: '/candidate/recommendations',
   CANDIDATE_CVS: '/candidate/cv',
+  CANDIDATE_AI_JOB_MATCH: '/candidate/ai/job-match',
   EMPLOYER_HOME: '/employer',
   ADMIN_HOME: '/admin/dashboard',
 } as const

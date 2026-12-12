@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useForm } from 'react-hook-form'
 import { useDispatch, useSelector } from 'react-redux'
+import { useSearchParams } from 'react-router-dom'
 import type { CvJobComparison, MatchCriterion } from '../../apis/ai'
 import { listCandidateCvsApi, type CandidateCv } from '../../apis/candidate'
-import { listPublicJobsApi, type JobData } from '../../apis/job'
+import { getPublicJobApi, listPublicJobsApi, type JobData } from '../../apis/job'
 import { recruitmentAiActions } from '../../modules/recruitment-ai/redux'
 import type { AppDispatch, RootState } from '../../store'
 import '../../../styles/recruitment-ai.scss'
@@ -68,27 +69,70 @@ const CriteriaColumn = ({
 )
 export default function CandidateAiMatchPage() {
   const dispatch = useDispatch<AppDispatch>()
+  const [searchParams] = useSearchParams()
   const ai = useSelector((state: RootState) => state.recruitmentAi)
   const [cvs, setCvs] = useState<CandidateCv[]>([])
   const [jobs, setJobs] = useState<JobData[]>([])
   const [selected, setSelected] = useState<CvJobComparison | null>(null)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
-  const { register, handleSubmit, watch } = useForm<Form>()
+  const { register, handleSubmit, watch, setValue } = useForm<Form>()
   const watchedCv = Number(watch('cvId'))
   const watchedJob = Number(watch('jobId'))
+  const requestedJobId = Number(searchParams.get('jobId') || 0)
+  const requestedCvId = Number(searchParams.get('cvId') || 0)
+  const appliedHistoryPresetRef = useRef(false)
+  useEffect(() => {
+    appliedHistoryPresetRef.current = false
+  }, [requestedCvId, requestedJobId])
   useEffect(() => {
     void Promise.all([listCandidateCvsApi(), listPublicJobsApi({ limit: 100 })]).then(
-      ([cvResponse, jobResponse]) => {
-        setCvs(
-          cvResponse.data.cvs.filter((cv) =>
-            ['completed', 'partial'].includes(cv.extractionStatus),
-          ),
+      async ([cvResponse, jobResponse]) => {
+        const readyCvs = cvResponse.data.cvs.filter((cv) =>
+          ['completed', 'partial'].includes(cv.extractionStatus),
         )
-        setJobs(jobResponse.data.jobs)
+        let loadedJobs = jobResponse.data.jobs
+        if (requestedJobId && !loadedJobs.some((job) => job.id === requestedJobId)) {
+          try {
+            const singleJob = (await getPublicJobApi(String(requestedJobId))).data
+            if (singleJob) loadedJobs = [singleJob, ...loadedJobs]
+          } catch {
+            // Keep default list if job is no longer available
+          }
+        }
+        setCvs(readyCvs)
+        setJobs(loadedJobs)
       },
     )
     dispatch(recruitmentAiActions.listMatches())
-  }, [dispatch])
+  }, [dispatch, requestedJobId])
+  useEffect(() => {
+    if (!requestedJobId || !jobs.length) return
+    if (jobs.some((job) => job.id === requestedJobId)) {
+      setValue('jobId', String(requestedJobId), { shouldValidate: true })
+    }
+  }, [jobs, requestedJobId, setValue])
+  useEffect(() => {
+    if (!cvs.length) return
+    if (requestedCvId && cvs.some((cv) => cv.id === requestedCvId)) {
+      setValue('cvId', String(requestedCvId), { shouldValidate: true })
+    } else if (requestedJobId) {
+      const defaultCv = cvs.find((cv) => cv.isDefault) || cvs[0]
+      setValue('cvId', String(defaultCv.id), { shouldValidate: true })
+    }
+  }, [cvs, requestedCvId, requestedJobId, setValue])
+  useEffect(() => {
+    if (appliedHistoryPresetRef.current || !requestedJobId || !ai.comparisons.length)
+      return
+    const matched = ai.comparisons.find(
+      (item) =>
+        item.jobId === requestedJobId &&
+        (!requestedCvId || item.cvId === requestedCvId),
+    )
+    if (matched) {
+      setSelected(matched)
+      appliedHistoryPresetRef.current = true
+    }
+  }, [ai.comparisons, requestedCvId, requestedJobId])
   const current = useMemo(
     () =>
       ai.comparisons.find((item) => item.id === selected?.id) ||
