@@ -10,7 +10,6 @@ import { Link } from 'react-router-dom'
 import {
   type CvJobComparison,
   getEmployerCvJobComparisonApi,
-  type MatchCriterion,
   requestEmployerCvJobComparisonApi,
 } from '../../apis/ai/recruitment-ai.api'
 import {
@@ -22,57 +21,8 @@ import {
   toggleFavoriteCandidateApi,
   updateApplicationStatusApi,
 } from '../../apis/recruitment'
+import CriteriaColumn from './CriteriaColumn'
 import '../../../styles/recruitment-ai.scss'
-
-const CriteriaColumn = ({
-  title,
-  icon,
-  items,
-  tone,
-  hint,
-}: {
-  title: string
-  icon: string
-  items: MatchCriterion[]
-  tone: string
-  hint: string
-}) => (
-  <section className={`ai-criteria is-${tone}`}>
-    <header>
-      <span>
-        <i className={`bi ${icon}`} />
-      </span>
-      <div>
-        <h3>{title}</h3>
-        <p>{hint}</p>
-      </div>
-      <em>{items.length}</em>
-    </header>
-    <div>
-      {items.length ? (
-        items.map((item, index) => (
-          <article key={`${item.criterion}-${index}`}>
-            <strong>{item.criterion}</strong>
-            <div className="ai-criteria__evidence">
-              <small>
-                {tone === 'missing' ? 'Kết quả đối chiếu' : 'Trích từ CV ứng viên'}
-              </small>
-              {tone === 'missing' ? (
-                <p>{item.evidence}</p>
-              ) : (
-                <blockquote>{item.evidence}</blockquote>
-              )}
-            </div>
-          </article>
-        ))
-      ) : (
-        <div className="ai-criteria__empty">
-          <i className="bi bi-dash-circle" /> Không có tiêu chí trong nhóm này
-        </div>
-      )}
-    </div>
-  </section>
-)
 
 const statusLabels: Record<string, string> = {
   RECEIVED: 'Đã tiếp nhận',

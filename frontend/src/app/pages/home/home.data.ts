@@ -54,44 +54,6 @@ export const featuredJobs: FeaturedJob[] = [
   },
 ]
 
-export const jobCategories = [
-  {
-    code: '2512',
-    name: 'Công nghệ thông tin',
-    jobs: '4 việc làm',
-    icon: 'bi-code-slash',
-    tone: 'blue',
-  },
-  {
-    code: '2411',
-    name: 'Kế toán',
-    jobs: '3 việc làm',
-    icon: 'bi-calculator',
-    tone: 'green',
-  },
-  {
-    code: '2431',
-    name: 'Marketing',
-    jobs: '3 việc làm',
-    icon: 'bi-megaphone',
-    tone: 'purple',
-  },
-  {
-    code: '2421',
-    name: 'Phân tích kinh doanh',
-    jobs: '3 việc làm',
-    icon: 'bi-graph-up-arrow',
-    tone: 'orange',
-  },
-  {
-    code: '4222',
-    name: 'Chăm sóc khách hàng',
-    jobs: '3 việc làm',
-    icon: 'bi-headset',
-    tone: 'cyan',
-  },
-]
-
 export const trustStats = [
   { value: '12K+', label: 'CV đã được phân tích' },
   { value: '3.8K', label: 'Cơ hội việc làm' },

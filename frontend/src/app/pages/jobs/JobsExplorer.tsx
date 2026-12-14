@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import {
@@ -60,6 +60,19 @@ type AdvancedFilters = Pick<
   | 'positionLevel'
   | 'skill'
 >
+
+function JobCategoryOptions({ categories }: { categories: JobCategory[] }) {
+  return (
+    <>
+      <option value="">Tất cả ngành nghề</option>
+      {categories.map(({ code, name }) => (
+        <option key={code} value={code}>
+          {name}
+        </option>
+      ))}
+    </>
+  )
+}
 
 function FavoriteButton({ job, favorite }: { job: JobData; favorite: boolean }) {
   const dispatch = useAppDispatch()
@@ -182,7 +195,7 @@ function JobPreview({
       <div className="job-preview__facts">
         <span>
           <i className="bi bi-diagram-3" />
-          {job.category.shortName}
+          {job.category.name}
         </span>
         <span>
           <i className="bi bi-hourglass-split" />
@@ -347,14 +360,15 @@ export function JobsExplorer({ candidate = false }: { candidate?: boolean }) {
             </label>
             <label>
               <i className="bi bi-grid" />
-              <select {...quickForm.register('category')}>
-                <option value="">Tất cả ngành nghề</option>
-                {categories.map((category) => (
-                  <option key={category.code} value={category.code}>
-                    {category.shortName}
-                  </option>
-                ))}
-              </select>
+              <Controller
+                control={quickForm.control}
+                name="category"
+                render={({ field }) => (
+                  <select {...field} aria-label="Ngành nghề">
+                    <JobCategoryOptions categories={categories} />
+                  </select>
+                )}
+              />
             </label>
             <label>
               <i className="bi bi-geo-alt" />
@@ -378,7 +392,7 @@ export function JobsExplorer({ candidate = false }: { candidate?: boolean }) {
               Bộ lọc
             </button>
           </form>
-          <nav className="job-category-strip" aria-label="Năm nhóm nghề nghiệp">
+          <nav className="job-category-strip" aria-label="Danh mục ngành nghề">
             {categories.map((category) => (
               <button
                 type="button"
@@ -386,7 +400,7 @@ export function JobsExplorer({ candidate = false }: { candidate?: boolean }) {
                 key={category.code}
                 onClick={() => selectCategory(category.code)}
               >
-                {category.shortName}
+                {category.name}
               </button>
             ))}
           </nav>
@@ -410,14 +424,15 @@ export function JobsExplorer({ candidate = false }: { candidate?: boolean }) {
             </div>
             <label>
               Ngành nghề
-              <select {...advancedForm.register('category')}>
-                <option value="">Tất cả ngành nghề</option>
-                {categories.map((category) => (
-                  <option key={category.code} value={category.code}>
-                    {category.shortName}
-                  </option>
-                ))}
-              </select>
+              <Controller
+                control={advancedForm.control}
+                name="category"
+                render={({ field }) => (
+                  <select {...field} aria-label="Ngành nghề">
+                    <JobCategoryOptions categories={categories} />
+                  </select>
+                )}
+              />
             </label>
             <label>
               Mức lương

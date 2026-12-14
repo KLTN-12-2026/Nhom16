@@ -9,6 +9,7 @@ import {
 } from '../../apis/recruitment'
 import { recruitmentActions } from '../../modules/recruitment/redux'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
+import ApplicationMatchButton from './ApplicationMatchButton'
 
 const statusMeta: Record<string, { label: string; icon: string; tone: string }> = {
   RECEIVED: { label: 'Đã tiếp nhận', icon: 'bi-inbox', tone: 'blue' },
@@ -427,6 +428,7 @@ export default function EmployerApplicationsPage() {
                             Đã gửi đề nghị nhận việc
                           </span>
                         )}
+                        <ApplicationMatchButton application={item} />
                       </div>
                       <div className="application-secondary-actions">
                         {item.candidate && (
